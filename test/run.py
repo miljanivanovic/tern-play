@@ -17,7 +17,8 @@ async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
-        await ctx.add_init_script(path=os.path.join(ROOT, "test", "mock.js"))
+        MODE = os.environ.get("MOCK", "artifact")
+        await ctx.add_init_script(path=os.path.join(ROOT, "test", "mock-gs.js" if MODE == "gs" else "mock.js"))
         page = await ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type in ("error",) else None)
@@ -42,7 +43,7 @@ async def main():
         await page.click("#reg-submit"); await page.wait_for_timeout(300)
         assert await page.is_visible("#v-hub"), "hub after register"
         await page.screenshot(path=f"{OUT}/03-hub.png")
-        n = await page.evaluate("[...window.__mockStore.keys()].filter(k=>k.startsWith('players/')).length")
+        n = await page.evaluate("window.__sheet ? window.__sheet.players.length : [...window.__mockStore.keys()].filter(k=>k.startsWith('players/')).length")
         assert n == 1, f"player saved {n}"
 
         # QUICK MATH: answer correctly for ~8 questions then wait out the clock quickly by faking the timer? Just play 8 rounds.
@@ -72,7 +73,7 @@ async def main():
         await page.screenshot(path=f"{OUT}/06-result-math.png")
         rank = await page.text_content("#res-rank")
         assert "#1" in rank, rank
-        plays = await page.evaluate("[...window.__mockStore.entries()].filter(([k])=>k.startsWith('plays/')).map(([k,v])=>v.data)")
+        plays = await page.evaluate("window.__sheet ? window.__sheet.plays : [...window.__mockStore.entries()].filter(([k])=>k.startsWith('plays/')).map(([k,v])=>v.data)")
         assert plays[0]["game"] == "math" and plays[0]["score"] == score, plays
 
         # BORDER HOP
@@ -149,29 +150,31 @@ async def main():
 
         # ADMIN
         await page.goto(f"http://127.0.0.1:{PORT}/index.html#admin"); await page.wait_for_timeout(400)
-        await page.fill("#ad-pin", "0000"); await page.click("#ad-enter"); await page.wait_for_timeout(100)
-        assert "Wrong" in (await page.text_content("#ad-err"))
-        await page.fill("#ad-pin", "2026"); await page.click("#ad-enter"); await page.wait_for_timeout(400)
-        await page.set_viewport_size({"width": 1200, "height": 900})
-        await page.wait_for_timeout(200)
-        await page.screenshot(path=f"{OUT}/14-admin.png", full_page=True)
-        assert "Miljan Ivanovic" in (await page.text_content("#ad-table"))
-        await page.click("#ad-csv"); await page.wait_for_timeout(200)
-        d = await page.evaluate("window.__downloads")
-        assert d and d[0]["data"].startswith("Name,Mobile") and "Overall points" in d[0]["data"], d
-        print("CSV:\n" + d[0]["data"])
-        await page.fill("#set-prize", "Win a Tern hamper"); await page.fill("#set-event", "Ripe Market"); await page.click("#set-save"); await page.wait_for_timeout(300)
-        cfgd = await page.evaluate("window.__mockStore.get('config/main').data")
-        assert cfgd["event"] == "Ripe Market", cfgd
-        # new event => leaderboard empty
-        await page.wait_for_timeout(200)
-        assert await page.text_content("#st-plays") == "0", await page.text_content("#st-plays")
-
-        # TV
-        await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
-        await page.set_viewport_size({"width": 1600, "height": 900}); await page.wait_for_timeout(200)
-        await page.screenshot(path=f"{OUT}/15-tv.png")
-        assert "Win a Tern hamper" in (await page.text_content("#tv"))
+        if MODE == "gs":
+            assert "Open the Google Sheet" in (await page.text_content("#v-admin"))
+            await page.screenshot(path=f"{OUT}/14-admin-gs.png")
+        else:
+            await page.fill("#ad-pin", "0000"); await page.click("#ad-enter"); await page.wait_for_timeout(100)
+            assert "Wrong" in (await page.text_content("#ad-err"))
+            await page.fill("#ad-pin", "2026"); await page.click("#ad-enter"); await page.wait_for_timeout(400)
+            await page.set_viewport_size({"width": 1200, "height": 900})
+            await page.wait_for_timeout(200)
+            await page.screenshot(path=f"{OUT}/14-admin.png", full_page=True)
+            assert "Miljan Ivanovic" in (await page.text_content("#ad-table"))
+            await page.click("#ad-csv"); await page.wait_for_timeout(200)
+            d = await page.evaluate("window.__downloads")
+            assert d and d[0]["data"].startswith("Name,Mobile") and "Overall points" in d[0]["data"], d
+            print("CSV:\n" + d[0]["data"])
+            await page.fill("#set-prize", "Win a Tern hamper"); await page.fill("#set-event", "Ripe Market"); await page.click("#set-save"); await page.wait_for_timeout(300)
+            cfgd = await page.evaluate("window.__mockStore.get('config/main').data")
+            assert cfgd["event"] == "Ripe Market", cfgd
+            await page.wait_for_timeout(200)
+            assert await page.text_content("#st-plays") == "0", await page.text_content("#st-plays")
+            # TV after event change
+            await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
+            await page.set_viewport_size({"width": 1600, "height": 900}); await page.wait_for_timeout(200)
+            await page.screenshot(path=f"{OUT}/15-tv.png")
+            assert "Win a Tern hamper" in (await page.text_content("#tv"))
 
         # demo mode (no claude runtime)
         ctx2 = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
