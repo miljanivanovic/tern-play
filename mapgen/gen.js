@@ -11,7 +11,7 @@ const RENAME = {
   "United States of America": "United States", "Vatican": "Vatican City", "Somaliland": "Somalia",
 };
 const NEUTRAL = new Set(["Kosovo", "N. Cyprus", "W. Sahara", "Siachen Glacier", "Indian Ocean Ter.", "Antarctica", "Fr. S. Antarctic Lands"]);
-const GAME = new Set(Object.keys(JSON.parse(fs.readFileSync("/home/claude/borders/borders.json")).borders));
+const GAME = new Set(Object.keys(JSON.parse(fs.readFileSync("../data/borders.json")).borders));
 
 const W = 2000;
 const proj = d3.geoMercator().scale(W / (2 * Math.PI)).translate([W / 2, W / 2]).precision(0.2);
@@ -49,7 +49,7 @@ console.log("game countries mapped:", Object.keys(out.countries).length, "micro:
 console.log("missing:", missing);
 out.other = out.other.join(" ");
 const json = JSON.stringify(out);
-fs.writeFileSync("map.json", json);
+fs.writeFileSync("../data/map.json", json);
 console.log("bytes", json.length);
 // world bbox for 'world view' (crop high latitudes): lat 84..-56
 const top = proj([0, 84])[1], bottom = proj([0, -56])[1];

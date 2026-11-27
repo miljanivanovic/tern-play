@@ -78,31 +78,37 @@ async def main():
         # BORDER HOP
         await page.click("#res-hub"); await page.click("button.card[data-game=borders]")
         await page.wait_for_selector("#v-borders.on", timeout=6000); await page.wait_for_timeout(150)
-        start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
-        route = await page.evaluate("(s,t)=>shortestPath(s,t)", [start, target]) if False else await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
-        print("puzzle", start, "->", target, opt, route)
-        assert len(route) - 1 == opt
-        # wrong guess first: a country not bordering start
-        await page.fill("#b-input", "Canada" if start != "United States" and start != "Canada" else "Spain")
-        await page.wait_for_timeout(100)
-        await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
-        await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
-        msg = await page.text_content("#b-msg")
-        print("msg", msg)
-        for c in route[1:]:
-            await page.fill("#b-input", c[:5])
-            await page.wait_for_timeout(80)
-            # pick the exact suggestion
-            await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
-            await page.wait_for_timeout(120)
-        await page.screenshot(path=f"{OUT}/08-borders-done.png")
-        await page.click("#b-map"); await page.wait_for_timeout(100)
-        await page.screenshot(path=f"{OUT}/08b-borders-world.png")
+        for rnd in range(2):
+            start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
+            route = await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
+            print("round", rnd + 1, start, "->", target, opt, route)
+            assert len(route) - 1 == opt
+            assert (opt == 3) if rnd == 0 else (6 <= opt <= 8)
+            if rnd == 0:
+                await page.fill("#b-input", "Canada" if start not in ("United States", "Canada", "Mexico") else "Spain")
+                await page.wait_for_timeout(100)
+                await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
+                await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
+                print("msg", await page.text_content("#b-msg"))
+            for c in route[1:]:
+                await page.fill("#b-input", c[:5])
+                await page.wait_for_timeout(80)
+                await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
+                await page.wait_for_timeout(120)
+            if rnd == 0:
+                await page.screenshot(path=f"{OUT}/08-borders-done.png")
+                await page.click("#b-map"); await page.wait_for_timeout(100)
+                await page.screenshot(path=f"{OUT}/08b-borders-world.png")
+                await page.wait_for_function("document.getElementById('b-round').textContent.includes('2 of 2')", timeout=5000)
+                await page.wait_for_timeout(150)
+                await page.screenshot(path=f"{OUT}/08c-borders-round2.png")
         await page.wait_for_selector("#v-result.on", timeout=5000)
-        await page.screenshot(path=f"{OUT}/09-result-borders.png")
+        await page.wait_for_timeout(300)
+        await page.screenshot(path=f"{OUT}/09-result-borders.png", full_page=True)
         bscore = await page.text_content("#res-score")
-        print("borders score", bscore)
-        assert int(bscore) >= 100
+        print("borders time", bscore, await page.text_content("#res-lab"))
+        assert ":" in bscore
+        assert await page.locator("#res-map-0 path").count() > 100 and await page.locator("#res-map-1 path").count() > 100
 
         # REACTION
         await page.click("#res-hub"); await page.click("button.card[data-game=reaction]")
@@ -126,8 +132,12 @@ async def main():
         await page.click("#res-lb"); await page.wait_for_timeout(200)
         await page.screenshot(path=f"{OUT}/13-leaderboard.png")
         assert await page.is_visible("#v-lb")
-        await page.click("#lb-tabs button[data-g=math]"); await page.wait_for_timeout(100)
-        assert "Miljan I." in (await page.text_content("#lb-table"))
+        await page.click("#lb-tabs button[data-g=overall]"); await page.wait_for_timeout(100)
+        await page.screenshot(path=f"{OUT}/13-leaderboard.png")
+        assert "Miljan I." in (await page.text_content("#lb-table")) and "M 100" in (await page.text_content("#lb-table"))
+        await page.click("#lb-tabs button[data-g=borders]"); await page.wait_for_timeout(100)
+        await page.screenshot(path=f"{OUT}/13b-leaderboard-borders.png")
+        assert ":" in (await page.text_content("#lb-table"))
 
         # ADMIN
         await page.goto(f"http://127.0.0.1:{PORT}/index.html#admin"); await page.wait_for_timeout(400)
@@ -140,7 +150,7 @@ async def main():
         assert "Miljan Ivanovic" in (await page.text_content("#ad-table"))
         await page.click("#ad-csv"); await page.wait_for_timeout(200)
         d = await page.evaluate("window.__downloads")
-        assert d and d[0]["data"].startswith("Name,Mobile"), d
+        assert d and d[0]["data"].startswith("Name,Mobile") and "Overall points" in d[0]["data"], d
         print("CSV:\n" + d[0]["data"])
         await page.fill("#set-prize", "Win a Tern hamper"); await page.fill("#set-event", "Ripe Market"); await page.click("#set-save"); await page.wait_for_timeout(300)
         cfgd = await page.evaluate("window.__mockStore.get('config/main').data")
