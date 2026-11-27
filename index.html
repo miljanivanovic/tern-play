@@ -116,28 +116,30 @@
   .mdot.s-chain{fill:#19b58c} .mdot.s-start{fill:#1FE6B0} .mdot.s-target{fill:#F6B948} .mdot.s-wrong{fill:#b23b40}
   .mlabel{font-family:Poppins,sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#041a21;stroke-width:.35em;stroke-linejoin:round;pointer-events:none}
   /* TV */
-  .tv{display:flex;flex-direction:column;min-height:100dvh;padding:28px 40px 24px}
-  .tv .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-  .tv .prize{font-size:22px;padding:12px 20px}
-  .tv .head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:14px}
-  .tv h1{font-size:54px;line-height:1.05}
-  .tv .head .muted{font-size:20px;margin-top:4px}
-  .tv .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 36px;flex:1;align-content:start}
-  .tv .rowx{display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);font-size:30px;font-family:Poppins,sans-serif;font-weight:600}
-  .tv .rowx .rk{width:48px;color:var(--muted);font-size:26px}
-  .tv .rowx.top .rk{color:var(--gold)}
-  .tv .rowx.top{border-color:rgba(246,185,72,.5)}
+  .tv{display:flex;flex-direction:column;min-height:100dvh;padding:24px 36px 20px}
+  .tv .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+  .tv .prize{font-size:21px;padding:11px 20px}
+  .tv .games{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .tv .col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 10px}
+  .tv .col h2{font-size:25px;line-height:1.1}
+  .tv .col .muted{font-size:14px;margin:2px 0 10px}
+  .tv .rowx{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:21px;font-family:Poppins,sans-serif;font-weight:600;margin-bottom:6px}
+  .tv .rowx .rk{width:30px;color:var(--muted);font-size:18px;flex:none}
+  .tv .rowx.top .rk{color:var(--gold)} .tv .rowx.top{border-color:rgba(246,185,72,.55)}
   .tv .rowx .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .tv .rowx .nm small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:16px;color:var(--sub)}
+  .tv .rowx .nm small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--sub)}
   .tv .rowx .sc{color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tv .empty{grid-column:1/-1;color:var(--muted);font-size:26px;padding:30px 0}
-  .tv .foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;color:var(--sub);font-size:18px}
-  .tv .dots{display:flex;gap:10px}
-  .tv .dots i{width:46px;height:8px;border-radius:4px;background:var(--line)}
-  .tv .dots i.on{background:var(--mint)}
-  .tv .fs{position:fixed;right:16px;top:16px;opacity:.35;font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--white)}
+  .tv .empty{color:var(--muted);font-size:17px;padding:8px 0 12px}
+  .tv .overall{margin-top:16px;background:var(--panel);border:1px solid rgba(31,230,176,.45);border-radius:18px;padding:14px 16px 10px;flex:1}
+  .tv .overall .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .tv .overall h2{font-size:30px} .tv .overall .head .muted{font-size:15px}
+  .tv .overall .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+  .tv .overall .rowx{font-size:24px;padding:9px 14px}
+  .tv .overall .rowx .rk{width:34px;font-size:20px}
+  .tv .foot{margin-top:12px;color:var(--sub);font-size:16px;text-align:center}
+  .tv .fs{position:fixed;right:14px;top:14px;opacity:.3;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--line);color:var(--white)}
   .tv .fs:hover{opacity:1}
-  @media (max-width:1000px){.tv .grid{grid-template-columns:1fr}.tv h1{font-size:34px}.tv .rowx{font-size:22px;padding:10px 14px}.tv{padding:18px}}
+  @media (max-width:1000px){.tv .games{grid-template-columns:1fr}.tv .overall .grid{grid-template-columns:1fr}.tv{padding:18px}}
   /* admin */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -410,12 +412,9 @@ function show(v){
   if(v==="lb")renderLB(); if(v==="hub")renderHub(); if(v==="tv")renderTV(); if(v==="admin")renderAdmin();
   window.scrollTo(0,0);
 }
-let tvFixed=null;
-function routeFromHash(){const h=(location.hash||"").replace("#","");
-  if(h==="tv"||/^tv-(overall|math|borders|reaction)$/.test(h)){tvFixed=h==="tv"?null:h.slice(3);return "tv";}
-  if(h==="admin")return "admin";if(h==="leaderboard")return "lb";return null;}
+function routeFromHash(){const h=(location.hash||"").replace("#","");if(h==="tv")return "tv";if(h==="admin")return "admin";if(h==="leaderboard")return "lb";return null;}
 function go(v){if(v==="tv"||v==="admin"){if(!location.hash.startsWith("#"+v))location.hash=v;}else if(v==="lb"){if(location.hash!=="#leaderboard")location.hash="leaderboard";}else if(location.hash){history.replaceState(null,"",location.pathname+location.search);}show(v);}
-window.addEventListener("hashchange",()=>{const r=routeFromHash();if(r==="tv"){tvIndex=0;show("tv");}else if(r&&r!==currentView)show(r);else if(!r&&(currentView==="tv"||currentView==="admin"||currentView==="lb"))show(player?"hub":"start");});
+window.addEventListener("hashchange",()=>{const r=routeFromHash();if(r&&r!==currentView)show(r);else if(!r&&(currentView==="tv"||currentView==="admin"||currentView==="lb"))show(player?"hub":"start");});
 
 /* ---------- leaderboard maths ---------- */
 function bestByPlayer(game){
@@ -454,20 +453,20 @@ function renderHub(){
   for(const g of Object.keys(GAMES)){const b=myBest(g);$("best-"+g).textContent=b===null?"":`Your best: ${fmtScore(g,b)}`;}
   const r=rankOf("overall",player.id);$("hub-overall").textContent=r?`Overall rank #${r.rank} of ${r.of}. Play all three to climb.`:"Play all three games to get an overall rank.";
 }
-const TV_BOARDS=["overall","math","borders","reaction"];let tvIndex=0,tvTimer=null;
-function tvRotate(){clearInterval(tvTimer);tvTimer=null;if(currentView!=="tv"||tvFixed)return;tvTimer=setInterval(()=>{if(currentView!=="tv"){clearInterval(tvTimer);tvTimer=null;return;}tvIndex=(tvIndex+1)%TV_BOARDS.length;renderTV(true);},9000);}
-function renderTV(keepTimer){
-  const g=tvFixed||TV_BOARDS[tvIndex];
-  const rows=g==="overall"?overallBoard().slice(0,10):bestByPlayer(g).slice(0,10);
-  const cells=rows.length?rows.map((p,i)=>`<div class="rowx ${i===0?"top":""}"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${GAMES[x].name} ${p.parts[x]??"–"}`).join(" · "):esc(p.company||"")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`).join(""):`<div class="empty">No scores yet. Be the first to play.</div>`;
-  const next=TV_BOARDS[(tvIndex+1)%TV_BOARDS.length];
+function tvRows(g,limit){
+  const rows=g==="overall"?overallBoard().slice(0,limit):bestByPlayer(g).slice(0,limit);
+  return rows.map((p,i)=>`<div class="rowx ${i===0?"top":""}"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${PARTS[x]} ${p.parts[x]??"–"}`).join(" · ")+(p.company?` · ${esc(p.company)}`:""):esc(p.company||"")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`);
+}
+function renderTV(){
+  const games=Object.keys(GAMES).map(g=>{const r=tvRows(g,5);return `<div class="col"><h2>${GAMES[g].name}</h2><div class="muted">${BOARD_SUB[g]}</div>${r.length?r.join(""):`<div class="empty">No scores yet</div>`}</div>`;}).join("");
+  const ov=tvRows("overall",10);const half=Math.ceil(ov.length/2);
+  const ovRows=ov.length?`<div class="grid"><div>${ov.slice(0,half).join("")}</div><div>${ov.slice(half).join("")}</div></div>`:`<div class="empty">No scores yet. Play all three games to get on this board.</div>`;
   $("tv").innerHTML=`<button class="fs" id="tv-fs" type="button">Full screen</button>
     <div class="top"><svg class="logo big" fill="#fff" viewBox="0 0 892.5 279.5"><use href="#tern-logo"/></svg><div class="prize">${esc(cfg.prizeLine)}</div></div>
-    <div class="head"><div><h1>${g==="overall"?"Overall leaderboard":GAMES[g].name}</h1><div class="muted">${BOARD_SUB[g]}</div></div><div class="muted" style="font-size:20px">Play at the Tern stand</div></div>
-    <div class="grid">${cells}</div>
-    <div class="foot"><div class="dots">${TV_BOARDS.map(b=>`<i class="${b===g?"on":""}"></i>`).join("")}</div><div>${tvFixed?"":`Next: ${next==="overall"?"Overall":GAMES[next].name}`}</div></div>`;
+    <div class="games">${games}</div>
+    <div class="overall"><div class="head"><h2>Overall</h2><div class="muted">${BOARD_SUB.overall}. M, B, R are the points per game.</div></div>${ovRows}</div>
+    <div class="foot">Play at the Tern stand. Best result per player counts.</div>`;
   $("tv-fs").onclick=()=>{try{const el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}}catch(e){}};
-  if(!keepTimer&&!tvTimer)tvRotate();
 }
 function refreshLive(){if(currentView==="lb")renderLB();if(currentView==="hub")renderHub();if(currentView==="tv")renderTV();if(currentView==="admin")renderAdminTable();}
 

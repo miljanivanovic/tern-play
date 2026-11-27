@@ -142,11 +142,9 @@ async def main():
         # TV with data
         await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
         await page.set_viewport_size({"width": 1600, "height": 900}); await page.wait_for_timeout(300)
-        assert "Overall leaderboard" in (await page.text_content("#tv")) and "Miljan I." in (await page.text_content("#tv"))
-        await page.screenshot(path=f"{OUT}/15a-tv-overall.png")
-        await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv-borders"); await page.wait_for_timeout(400)
-        assert "Border Hop" in (await page.text_content("#tv h1"))
-        await page.screenshot(path=f"{OUT}/15b-tv-borders.png")
+        tvt = await page.text_content("#tv")
+        assert all(k in tvt for k in ("Overall", "Quick Math", "Border Hop", "Reaction Test", "Miljan I.")), tvt
+        await page.screenshot(path=f"{OUT}/15a-tv-all.png")
         await page.set_viewport_size({"width": 390, "height": 844})
 
         # ADMIN
