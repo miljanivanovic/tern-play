@@ -1,0 +1,170 @@
+import asyncio, http.server, threading, functools, os, re, json, sys
+from playwright.async_api import async_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = 8765
+
+def serve():
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), handler)
+    httpd.serve_forever()
+
+threading.Thread(target=serve, daemon=True).start()
+OUT = os.path.join(ROOT, "test", "shots"); os.makedirs(OUT, exist_ok=True)
+
+async def main():
+    errors = []
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        ctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        await ctx.add_init_script(path=os.path.join(ROOT, "test", "mock.js"))
+        page = await ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type in ("error",) else None)
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html")
+        await page.wait_for_timeout(400)
+        await page.screenshot(path=f"{OUT}/01-start.png")
+        assert await page.is_visible("#v-start"), "start view"
+        assert await page.evaluate("getComputedStyle(document.getElementById('demo-note')).display") == "none", "demo note should be hidden with db"
+
+        # register
+        await page.click("#btn-register")
+        await page.screenshot(path=f"{OUT}/02-register.png")
+        await page.click("#reg-submit"); await page.wait_for_timeout(100)
+        assert "name" in (await page.text_content("#reg-err")).lower()
+        await page.fill("input[name=name]", "Miljan Ivanovic")
+        await page.fill("input[name=mobile]", "+971501234567")
+        await page.fill("input[name=email]", "miljan@example.com")
+        await page.fill("input[name=company]", "Tern")
+        await page.click("#reg-submit"); await page.wait_for_timeout(100)
+        assert "consent" in (await page.text_content("#reg-err")).lower()
+        await page.check("input[name=consent]")
+        await page.click("#reg-submit"); await page.wait_for_timeout(300)
+        assert await page.is_visible("#v-hub"), "hub after register"
+        await page.screenshot(path=f"{OUT}/03-hub.png")
+        n = await page.evaluate("[...window.__mockStore.keys()].filter(k=>k.startsWith('players/')).length")
+        assert n == 1, f"player saved {n}"
+
+        # QUICK MATH: answer correctly for ~8 questions then wait out the clock quickly by faking the timer? Just play 8 rounds.
+        await page.click("button.card[data-game=math]")
+        await page.wait_for_timeout(900)
+        await page.screenshot(path=f"{OUT}/04-countdown.png")
+        await page.wait_for_selector("#v-math.on", timeout=6000)
+        await page.wait_for_timeout(100)
+        for i in range(8):
+            q = await page.text_content("#m-q")
+            expr = q.replace("×", "*").replace("÷", "/").replace("−", "-")
+            ans = eval(expr)
+            btn = page.locator(f"#m-opts button[data-v='{int(ans)}']")
+            if i == 5:
+                # deliberately wrong once
+                wrong = page.locator("#m-opts button").filter(has_not_text=str(int(ans))).first
+                await wrong.click()
+            else:
+                await btn.click()
+            await page.wait_for_timeout(700)
+        await page.screenshot(path=f"{OUT}/05-math.png")
+        score = int(await page.text_content("#m-score"))
+        assert score >= 60, f"score {score}"
+        # fast-forward: set timer by evaluating remaining via dispatch? Simplest: wait remaining seconds (~50s) -> too slow; instead override Date? We'll wait.
+        print("math score so far", score, "(waiting for clock)")
+        await page.wait_for_selector("#v-result.on", timeout=70000)
+        await page.screenshot(path=f"{OUT}/06-result-math.png")
+        rank = await page.text_content("#res-rank")
+        assert "#1" in rank, rank
+        plays = await page.evaluate("[...window.__mockStore.entries()].filter(([k])=>k.startsWith('plays/')).map(([k,v])=>v.data)")
+        assert plays[0]["game"] == "math" and plays[0]["score"] == score, plays
+
+        # BORDER HOP
+        await page.click("#res-hub"); await page.click("button.card[data-game=borders]")
+        await page.wait_for_selector("#v-borders.on", timeout=6000); await page.wait_for_timeout(150)
+        start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
+        route = await page.evaluate("(s,t)=>shortestPath(s,t)", [start, target]) if False else await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
+        print("puzzle", start, "->", target, opt, route)
+        assert len(route) - 1 == opt
+        # wrong guess first: a country not bordering start
+        await page.fill("#b-input", "Canada" if start != "United States" and start != "Canada" else "Spain")
+        await page.wait_for_timeout(100)
+        await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
+        await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
+        msg = await page.text_content("#b-msg")
+        print("msg", msg)
+        for c in route[1:]:
+            await page.fill("#b-input", c[:5])
+            await page.wait_for_timeout(80)
+            # pick the exact suggestion
+            await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
+            await page.wait_for_timeout(120)
+        await page.screenshot(path=f"{OUT}/08-borders-done.png")
+        await page.click("#b-map"); await page.wait_for_timeout(100)
+        await page.screenshot(path=f"{OUT}/08b-borders-world.png")
+        await page.wait_for_selector("#v-result.on", timeout=5000)
+        await page.screenshot(path=f"{OUT}/09-result-borders.png")
+        bscore = await page.text_content("#res-score")
+        print("borders score", bscore)
+        assert int(bscore) >= 100
+
+        # REACTION
+        await page.click("#res-hub"); await page.click("button.card[data-game=reaction]")
+        await page.wait_for_selector("#v-reaction.on", timeout=6000); await page.wait_for_timeout(150)
+        # tap early once
+        await page.dispatch_event("#r-area", "pointerdown"); await page.wait_for_timeout(100)
+        assert "early" in (await page.text_content("#r-big")).lower()
+        await page.screenshot(path=f"{OUT}/10-reaction-early.png")
+        for r in range(5):
+            await page.wait_for_function("document.getElementById('r-area').classList.contains('go')", timeout=8000)
+            await page.wait_for_timeout(180 + r * 20)
+            await page.dispatch_event("#r-area", "pointerdown")
+            await page.wait_for_timeout(100)
+            if r == 2: await page.screenshot(path=f"{OUT}/11-reaction-hit.png")
+        await page.wait_for_selector("#v-result.on", timeout=5000)
+        await page.screenshot(path=f"{OUT}/12-result-reaction.png")
+        rs = await page.text_content("#res-score"); print("reaction", rs)
+        assert "ms" in rs
+
+        # LEADERBOARD
+        await page.click("#res-lb"); await page.wait_for_timeout(200)
+        await page.screenshot(path=f"{OUT}/13-leaderboard.png")
+        assert await page.is_visible("#v-lb")
+        await page.click("#lb-tabs button[data-g=math]"); await page.wait_for_timeout(100)
+        assert "Miljan I." in (await page.text_content("#lb-table"))
+
+        # ADMIN
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html#admin"); await page.wait_for_timeout(400)
+        await page.fill("#ad-pin", "0000"); await page.click("#ad-enter"); await page.wait_for_timeout(100)
+        assert "Wrong" in (await page.text_content("#ad-err"))
+        await page.fill("#ad-pin", "2026"); await page.click("#ad-enter"); await page.wait_for_timeout(400)
+        await page.set_viewport_size({"width": 1200, "height": 900})
+        await page.wait_for_timeout(200)
+        await page.screenshot(path=f"{OUT}/14-admin.png", full_page=True)
+        assert "Miljan Ivanovic" in (await page.text_content("#ad-table"))
+        await page.click("#ad-csv"); await page.wait_for_timeout(200)
+        d = await page.evaluate("window.__downloads")
+        assert d and d[0]["data"].startswith("Name,Mobile"), d
+        print("CSV:\n" + d[0]["data"])
+        await page.fill("#set-prize", "Win a Tern hamper"); await page.fill("#set-event", "Ripe Market"); await page.click("#set-save"); await page.wait_for_timeout(300)
+        cfgd = await page.evaluate("window.__mockStore.get('config/main').data")
+        assert cfgd["event"] == "Ripe Market", cfgd
+        # new event => leaderboard empty
+        await page.wait_for_timeout(200)
+        assert await page.text_content("#st-plays") == "0", await page.text_content("#st-plays")
+
+        # TV
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
+        await page.set_viewport_size({"width": 1600, "height": 900}); await page.wait_for_timeout(200)
+        await page.screenshot(path=f"{OUT}/15-tv.png")
+        assert "Win a Tern hamper" in (await page.text_content("#tv"))
+
+        # demo mode (no claude runtime)
+        ctx2 = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        page2 = await ctx2.new_page()
+        page2.on("pageerror", lambda e: errors.append("demo:" + str(e)))
+        await page2.goto(f"http://127.0.0.1:{PORT}/index.html"); await page2.wait_for_timeout(300)
+        assert await page2.is_visible("#demo-note"), "demo note visible without runtime"
+        await page2.screenshot(path=f"{OUT}/16-demo.png")
+        await browser.close()
+    print("ERRORS:", errors)
+    assert not errors, errors
+    print("ALL OK")
+
+asyncio.run(main())
