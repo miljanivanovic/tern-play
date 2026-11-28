@@ -19,5 +19,20 @@
     if (name === "withFailureHandler") return (f) => make(ok, f);
     return (...args) => { setTimeout(() => { try { const r = fns[name](...JSON.parse(JSON.stringify(args))); ok && ok(r); } catch (e) { fail ? fail(e) : console.error(e); } }, 40); };
   }});
-  window.google = { script: { run: make(null, null) } };
+  if (window.__REMOTE) {
+    // GitHub Pages mode: the page talks to the script with fetch(POST JSON) -> {result}|{error}
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (url, opts) => {
+      if (typeof url === "string" && url.startsWith("https://script.google.com/")) {
+        return new Promise((resolve) => setTimeout(() => {
+          let out;
+          try { const b = JSON.parse(opts.body); out = { result: fns[b.fn](...b.args) }; } catch (e) { out = { error: String(e.message || e) }; }
+          resolve(new Response(JSON.stringify(out), { status: 200, headers: { "Content-Type": "application/json" } }));
+        }, 40));
+      }
+      return realFetch(url, opts);
+    };
+  } else {
+    window.google = { script: { run: make(null, null) } };
+  }
 })();

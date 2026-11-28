@@ -21,6 +21,21 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
+// JSON API for the page hosted on GitHub Pages: POST {"fn":"getPlays","args":["Event 1"]} -> {"result":...} or {"error":"..."}
+function doPost(e) {
+  var out;
+  try {
+    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    var fns = { getConfig: getConfig, getPlays: getPlays, addPlayer: addPlayer, addPlay: addPlay };
+    var fn = String(body.fn || '');
+    if (!fns.hasOwnProperty(fn)) throw new Error('Unknown function');
+    out = { result: fns[fn].apply(null, Array.isArray(body.args) ? body.args : []) };
+  } catch (err) {
+    out = { error: String((err && err.message) || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
+}
+
 function pageHtml_() {
   var cache = CacheService.getScriptCache();
   var n = cache.get('html:n');

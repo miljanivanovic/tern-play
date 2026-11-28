@@ -18,11 +18,13 @@ async def main():
         browser = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
         ctx = await browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         MODE = os.environ.get("MOCK", "artifact")
-        await ctx.add_init_script(path=os.path.join(ROOT, "test", "mock-gs.js" if MODE == "gs" else "mock.js"))
+        if MODE == "remote":
+            await ctx.add_init_script("window.__REMOTE = true;")
+        await ctx.add_init_script(path=os.path.join(ROOT, "test", "mock-gs.js" if MODE in ("gs", "remote") else "mock.js"))
         page = await ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type in ("error",) else None)
-        if MODE == "gs":
+        if MODE in ("gs", "remote"):
             # gate: games open in the future -> register disabled
             await page.add_init_script("window.__opensAt = new Date(Date.now()+3600e3).toISOString();")
             await page.goto(f"http://127.0.0.1:{PORT}/index.html"); await page.wait_for_timeout(400)
@@ -190,7 +192,7 @@ async def main():
         assert "Continue round 2: Border Hop" in (await page.text_content("#btn-round"))
 
         # TV with data
-        await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html" + ("?v=tv" if MODE == "remote" else "#tv")); await page.wait_for_timeout(400)
         await page.set_viewport_size({"width": 1600, "height": 900}); await page.wait_for_timeout(300)
         tvt = await page.text_content("#tv")
         assert all(k in tvt for k in ("Overall", "Quick Math", "Border Hop", "Reaction Test", "Miljan I.")), tvt
@@ -199,7 +201,7 @@ async def main():
 
         # ADMIN
         await page.goto(f"http://127.0.0.1:{PORT}/index.html#admin"); await page.wait_for_timeout(400)
-        if MODE == "gs":
+        if MODE in ("gs", "remote"):
             assert "Open the Google Sheet" in (await page.text_content("#v-admin"))
             await page.screenshot(path=f"{OUT}/14-admin-gs.png")
         else:

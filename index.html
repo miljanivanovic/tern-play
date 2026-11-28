@@ -453,7 +453,7 @@ function show(v){
   if(v==="hub")renderHub(); if(v==="tv")renderTV(); if(v==="admin")renderAdmin();
   window.scrollTo(0,0);
 }
-function routeFromHash(){const h=(location.hash||"").replace("#","")||(GS?String(window.__MODE||""):"")||(API?location.pathname.replace(/^\/+|\/+$/g,""):"");if(h==="tv")return "tv";if(h==="admin")return "admin";return null;}
+function routeFromHash(){let q="";try{q=new URLSearchParams(location.search).get("v")||"";}catch(e){}const h=(location.hash||"").replace("#","")||q||(GS?String(window.__MODE||"").replace(/_/g,""):"")||(API?location.pathname.replace(/^\/+|\/+$/g,""):"");if(h==="tv")return "tv";if(h==="admin")return "admin";return null;}
 function go(v){if(v==="tv"||v==="admin"){if(!location.hash.startsWith("#"+v)&&location.pathname.replace(/\//g,"")!==v)location.hash=v;}else if(location.hash){history.replaceState(null,"",location.pathname+location.search);}show(v);}
 window.addEventListener("hashchange",()=>{const r=routeFromHash();if(r&&r!==currentView)show(r);else if(!r&&(currentView==="tv"||currentView==="admin"))show(player?"hub":"start");});
 
@@ -511,7 +511,7 @@ function renderTV(){
   const leader=top?`<div class="leader"><span class="crown">👑</span><div class="who"><b>${esc(top.name)}</b><span>Leading overall · ${Object.keys(GAMES).map(x=>`${GAMES[x].name} ${top.parts[x]??"–"}`).join(" · ")}</span></div><div class="pts">${top.total}<small>of 300 points</small></div></div>`:"";
   const ovRows=rest.length?`<div class="grid"><div>${rest.slice(0,half).join("")}</div><div>${rest.slice(half).join("")}</div></div>`:(top?"":`<div class="empty">No scores yet. Play all three games to get on this board.</div>`);
   const pm=String(cfg.prizeLine||"").match(/(\d[\d,]*)\s*AED|AED\s*(\d[\d,]*)/i);const prizeAmt=pm?(pm[1]||pm[2]):"";
-  const qr=GS?`<div class="qr">${QR_SVG}<div class="lbl">Scan to play<small>Three games, one attempt each</small></div></div>`:"";
+  const qr=GS?`<div class="qr">${QR_SVG}<div class="lbl">Scan to play<small>Three games, as many rounds as you like</small></div></div>`:"";
   $("tv").innerHTML=`<button class="fs" id="tv-fs" type="button">Full screen</button>
     <div class="top"><div class="ttl"><svg class="logo big" fill="#fff" viewBox="0 0 892.5 279.5"><use href="#tern-logo"/></svg><h1>Live leaderboard</h1><div class="live"><i></i>Updates as people play</div></div><div class="prizebox"><div>${prizeAmt?`<div class="big">AED ${esc(prizeAmt)}</div>`:""}<div class="sm">${esc(cfg.prizeLine)}</div></div></div>${qr}</div>
     <div class="games">${games}</div>
@@ -523,11 +523,31 @@ function renderTV(){
 function refreshLive(){if(currentView==="hub")renderHub();if(currentView==="tv")renderTV();if(currentView==="admin")renderAdminTable();}
 
 /* ---------- data layer: artifact store or HTTP API ---------- */
-const GS=!!(typeof google!=="undefined"&&google.script&&google.script.run);
+/* Data lives in the Google Sheet behind the Apps Script web app. Two ways to reach it:
+   GS_LOCAL: this page is served by the script itself (google.script.run).
+   GS_REMOTE: this page is hosted elsewhere (GitHub Pages) and talks to the script with fetch. */
+const GS_URL="https://script.google.com/macros/s/AKfycbxwWj1bT1-GFgKapMrb_5OywxXawJPAZDa4WwHA3us2TqkQY-OTER-jJ0qkmn-1b0XL/exec";
+const GS_LOCAL=!!(typeof google!=="undefined"&&google.script&&google.script.run);
+const GS_REMOTE=!GS_LOCAL&&!!GS_URL&&!(window.claude&&typeof window.claude.use==="function");
+const GS=GS_LOCAL||GS_REMOTE;
 const API=!GS&&!(window.claude&&typeof window.claude.use==="function");
-function gsCall(fn,...args){return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e&&e.message||e))))[fn](...args);});}
+let gsDown=false;
+function gsCall(fn,...args){
+  if(GS_LOCAL)return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e&&e.message||e))))[fn](...args);});
+  return gsRemote(fn,args);
+}
+async function gsRemote(fn,args){
+  let r;
+  try{r=await fetch(GS_URL,{method:"POST",body:JSON.stringify({fn,args}),redirect:"follow",cache:"no-store"});}
+  catch(e){gsDown=true;showOffline();throw new Error("No connection. Check your signal and try again.");}
+  let j;try{j=JSON.parse(await r.text());}catch(e){gsDown=true;showOffline();throw new Error("The scoreboard did not answer. Try again in a moment.");}
+  if(j&&j.error)throw new Error(j.error);
+  if(gsDown){gsDown=false;showOffline();}
+  return j?j.result:null;
+}
+function showOffline(){const n=$("demo-note");if(!n)return;if(gsDown){n.textContent="Can't reach the scoreboard right now. Check your signal, your score is saved as soon as it's back.";n.style.display="";}else if(GS_REMOTE){n.style.display="none";}}
 let apiPoll=null,apiPlaysSig="",adminPoll=null,API_OK=true;
-function applyCfg(data){cfg={...DEFAULTS,...(data||{})};$("prize-start").textContent=cfg.prizeLine;renderGate();if(currentView==="tv")renderTV();if(currentView==="admin")$("ad-event").textContent="Event: "+cfg.event;subscribePlays();}
+function applyCfg(data){cfg={...DEFAULTS,...(data||{})};$("prize-start").textContent=cfg.prizeLine;renderGate();if(currentView==="tv")renderTV();if(currentView==="admin"){if(GS)renderAdmin();else $("ad-event").textContent="Event: "+cfg.event;}subscribePlays();}
 async function apiFetch(path,opts={}){
   const headers={"Content-Type":"application/json",...(opts.headers||{})};
   const pin=ss.get("tern-admin-pin");if(pin&&path.startsWith("/api/admin"))headers["x-admin-pin"]=pin;
@@ -567,7 +587,7 @@ function subscribePlayers(on){
   },err=>{console.warn("players",err);});
 }
 async function initDb(){
-  if(GS){try{const c=await gsCall("getConfig");dbReady=true;applyCfg(c);}catch(e){console.warn(e);applyCfg(null);}
+  if(GS){try{const c=await gsCall("getConfig");dbReady=true;applyCfg(c);}catch(e){console.warn(e);applyCfg(null);if(GS_REMOTE){const again=setInterval(async()=>{try{const c=await gsCall("getConfig");dbReady=true;applyCfg(c);clearInterval(again);}catch(x){}},8000);}}
     setInterval(async()=>{try{const c=await gsCall("getConfig");if(c.event!==cfg.event||c.prizeLine!==cfg.prizeLine||c.opensAt!==cfg.opensAt||c.closesAt!==cfg.closesAt)applyCfg({...cfg,...c});}catch(e){}},45000);
     setInterval(renderGate,15000);return;}
   if(API){try{const c=await apiFetch("/api/config");dbReady=true;applyCfg(c);}catch(e){console.warn("no api",e);API_OK=false;markDemo();return;}
