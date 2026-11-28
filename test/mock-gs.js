@@ -5,7 +5,7 @@
   let seq = 0;
   const fns = {
     getConfig: () => ({ ...cfg }),
-    getPlays: (event) => rows.plays.filter(p => p.event === event).map(p => ({ id: p.id, playerId: p.playerId, name: p.name, company: p.company, game: p.game, score: p.score, createdAt: p.createdAt })),
+    getPlays: (event) => rows.plays.filter(p => p.event === event).map(p => ({ id: p.id, playerId: p.playerId, name: p.name, company: p.company, game: p.game, score: p.score, createdAt: p.createdAt, tie: p.tie, correct: p.correct })),
     addPlayer: (d) => { if (!d.name || d.name.length < 2) throw new Error("Name is required"); const id = "p" + (++seq); rows.players.push({ id, ...d }); return { id }; },
     addPlay: (d) => { const id = "y" + (++seq); rows.plays.push({ id, ...d }); return { id }; },
   };

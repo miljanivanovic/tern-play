@@ -54,6 +54,7 @@
   .card .tx b{display:block;font-family:Poppins,sans-serif;font-weight:600;font-size:17px}
   .card .tx small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
   .card .best{font-size:13px;color:var(--mint);margin-top:4px}
+  .card.done{opacity:.6;pointer-events:none} .card.done .ic{background:rgba(255,255,255,.08)}
   .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
   .tabs button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:14px;color:var(--sub)}
   .tabs button.on{background:var(--teal);color:var(--white)}
@@ -186,7 +187,7 @@
       <label class="f"><span>Name</span><input class="t" name="name" autocomplete="name" autocapitalize="words" required></label>
       <label class="f"><span>Mobile</span><input class="t" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="052 123 4567" required></label>
       <label class="f"><span>Email</span><input class="t" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" required></label>
-      <label class="f"><span>Company (optional)</span><input class="t" name="company" autocomplete="organization" autocapitalize="words"></label>
+      <p class="muted" style="margin:-4px 0 14px">Winners are contacted by email and phone, so use ones you check. We can only hand over the prize if we can reach you.</p>
       <label class="check"><input type="checkbox" name="consent"><span>I agree that Tern stores my details and may contact me about Tern.</span></label>
       <div class="err" id="reg-err"></div>
       <button class="btn" type="submit" id="reg-submit">Start playing</button>
@@ -197,11 +198,11 @@
   <!-- HUB -->
   <section class="view" id="v-hub">
     <h2 style="font-size:26px" id="hub-hi">Pick a game</h2>
-    <p class="muted" style="margin:2px 0 6px">Play as many times as you like. Your best result counts.</p>
+    <p class="muted" style="margin:2px 0 6px">One attempt per game. Giving up counts as your attempt.</p>
     <p class="mint" id="hub-overall" style="margin:0 0 14px;font-size:14px;font-weight:600"></p>
     <div class="stack">
-      <button class="card" type="button" data-game="math"><span class="ic">&#x2795;</span><span class="tx"><b>Quick Math</b><small>60 seconds of mental maths. Most points wins.</small><span class="best" id="best-math"></span></span></button>
-      <button class="card" type="button" data-game="borders"><span class="ic">&#x1F30D;</span><span class="tx"><b>Border Hop</b><small>Two routes, one short, one long. Link the countries through their neighbours, fastest time wins.</small><span class="best" id="best-borders"></span></span></button>
+      <button class="card" type="button" data-game="math"><span class="ic">&#x2795;</span><span class="tx"><b>Quick Math</b><small>30 seconds of mental maths. Most points wins, fastest answers break ties.</small><span class="best" id="best-math"></span></span></button>
+      <button class="card" type="button" data-game="borders"><span class="ic">&#x1F30D;</span><span class="tx"><b>Border Hop</b><small>Two routes, one short, one long. Link the countries through their neighbours from either end, fastest time wins.</small><span class="best" id="best-borders"></span></span></button>
       <button class="card" type="button" data-game="reaction"><span class="ic">&#x26A1;</span><span class="tx"><b>Reaction Test</b><small>Tap the moment it turns green. Five rounds, fastest average wins.</small><span class="best" id="best-reaction"></span></span></button>
     </div>
     <div class="center" style="margin-top:auto;padding-top:20px"><button class="link" id="btn-switch" type="button">Not you? Switch player</button></div>
@@ -223,11 +224,12 @@
 
   <!-- MATH -->
   <section class="view" id="v-math">
-    <div class="hud"><span>Score <span id="m-score">0</span></span><span class="t" id="m-time">60</span></div>
+    <div class="hud"><span>Score <span id="m-score">0</span></span><span class="t" id="m-time">30</span></div>
     <div class="tbar"><i id="m-bar"></i></div>
     <div class="q" id="m-q"></div>
     <div class="opts" id="m-opts"></div>
     <div class="streak" id="m-streak"></div>
+    <div class="row" style="margin-top:auto;padding-top:14px;justify-content:space-between"><span class="muted" id="m-stats"></span><button class="btn ghost small" id="m-giveup" type="button">Give up</button></div>
   </section>
 
   <!-- BORDERS -->
@@ -236,7 +238,7 @@
     <div class="tbar"><i id="b-bar"></i></div>
     <div class="route"><div><div class="muted">From</div><b id="b-start"></b></div><div style="text-align:right"><div class="muted">To</div><b id="b-target"></b></div></div>
     <div class="mapwrap"><svg id="b-map" viewBox="0 61.4 2000 1315.8" preserveAspectRatio="xMidYMid meet"></svg><span class="zoomhint">Tap map to zoom</span></div>
-    <p class="muted" style="margin:0 0 4px">Shortest route: <span id="b-opt" class="mint"></span> hops. Each country must border the previous one.</p>
+    <p class="muted" style="margin:0 0 4px">Shortest route: <span id="b-opt" class="mint"></span> hops. Add countries next to either end. Fewest hops and fewest switches between ends scores best.</p>
     <div class="chain" id="b-chain"></div>
     <div class="ac">
       <input class="t" id="b-input" placeholder="Type a country" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false">
@@ -268,8 +270,8 @@
     </div>
     <div id="res-extra" class="panel" style="display:none;font-size:15px"></div>
     <div class="stack" style="margin-top:auto;padding-top:16px">
-      <button class="btn" id="res-again" type="button">Play again</button>
-      <div class="row"><button class="btn ghost" id="res-hub" type="button">Other games</button><button class="btn ghost" id="res-lb" type="button">Leaderboard</button></div>
+      <button class="btn" id="res-hub" type="button">Other games</button>
+      <button class="btn ghost" id="res-lb" type="button">Leaderboard</button>
     </div>
   </section>
 
@@ -422,8 +424,10 @@ function bestByPlayer(game){
   const best=new Map();
   for(const p of plays.values()){if(p.game!==game||typeof p.score!=="number"||p.score<=0)continue;
     const cur=best.get(p.playerId);
-    if(!cur||(GAMES[game].lower?p.score<cur.score:p.score>cur.score)||(p.score===cur.score&&p.createdAt<cur.createdAt))best.set(p.playerId,p);}
-  return [...best.values()].sort((a,b)=>(GAMES[game].lower?a.score-b.score:b.score-a.score)||a.createdAt.localeCompare(b.createdAt));
+    const tie=(x)=>typeof x.tie==="number"?x.tie:0;
+    if(!cur||(GAMES[game].lower?p.score<cur.score:p.score>cur.score)||(p.score===cur.score&&(tie(p)<tie(cur)||(tie(p)===tie(cur)&&p.createdAt<cur.createdAt))))best.set(p.playerId,p);}
+  const tie=(x)=>typeof x.tie==="number"?x.tie:0;
+  return [...best.values()].sort((a,b)=>(GAMES[game].lower?a.score-b.score:b.score-a.score)||tie(a)-tie(b)||a.createdAt.localeCompare(b.createdAt));
 }
 function gamePoints(game){const l=bestByPlayer(game);const n=l.length;const m=new Map();l.forEach((p,i)=>m.set(p.playerId,{pts:Math.round(100*(n-i)/n),p}));return m;}
 function overallBoard(){
@@ -439,24 +443,29 @@ function lbTable(game,limit,mine){
     return rows.map((p,i)=>`<tr class="${i===0?"top":""} ${mine&&p.playerId===mine?"me":""}"><td class="r">${i+1}</td><td>${esc(p.name)}<small>${Object.keys(GAMES).map(g=>`${PARTS[g]} ${p.parts[g]??"–"}`).join(" · ")}${p.company?` · ${esc(p.company)}`:""}</small></td><td class="s">${p.total}</td></tr>`).join("");}
   const rows=bestByPlayer(game).slice(0,limit);
   if(!rows.length)return "";
-  return rows.map((p,i)=>`<tr class="${i===0?"top":""} ${mine&&p.playerId===mine?"me":""}"><td class="r">${i+1}</td><td>${esc(p.name)}${p.company?`<small>${esc(p.company)}</small>`:""}</td><td class="s">${fmtScore(game,p.score)}</td></tr>`).join("");
+  const sub=(p)=>{const bits=[];if(game==="math"&&typeof p.tie==="number"&&p.tie<99999)bits.push(`${(p.tie/1000).toFixed(1)} s per answer`);if(p.company)bits.push(esc(p.company));return bits.length?`<small>${bits.join(" · ")}</small>`:"";};
+  return rows.map((p,i)=>`<tr class="${i===0?"top":""} ${mine&&p.playerId===mine?"me":""}"><td class="r">${i+1}</td><td>${esc(p.name)}${sub(p)}</td><td class="s">${fmtScore(game,p.score)}</td></tr>`).join("");
 }
-const BOARD_SUB={overall:"Points from your rank in each game, 100 max per game",math:"Highest score",borders:"Fastest time for both routes",reaction:"Fastest average"};
+const BOARD_SUB={overall:"Points from your rank in each game, 100 max per game",math:"Highest score, fastest answers break ties",borders:"Fastest time for both routes",reaction:"Fastest average"};
 function renderLB(){
   document.querySelectorAll("#lb-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===lbGame));
   const html=lbTable(lbGame,10,player&&player.id);
   $("lb-sub").textContent=BOARD_SUB[lbGame]||"";
   $("lb-table").innerHTML=html; $("lb-empty").style.display=html?"none":"";
 }
+function playedLocal(){try{return JSON.parse(ls.get("tern-play-played-"+(player&&player.id))||"[]");}catch(e){return [];}}
+function markPlayed(g){if(!player)return;const l=playedLocal();if(!l.includes(g))l.push(g);ls.set("tern-play-played-"+player.id,JSON.stringify(l));}
+function hasPlayed(g){if(!player)return false;if(playedLocal().includes(g))return true;for(const p of plays.values())if(p.playerId===player.id&&p.game===g)return true;return false;}
 function renderHub(){
   if(!player)return;
   $("hub-hi").textContent=`Hi ${player.name.split(/\s+/)[0]}, pick a game`;
-  for(const g of Object.keys(GAMES)){const b=myBest(g);$("best-"+g).textContent=b===null?"":`Your best: ${fmtScore(g,b)}`;}
+  for(const g of Object.keys(GAMES)){const b=myBest(g);const played=hasPlayed(g);const card=document.querySelector(`#v-hub .card[data-game="${g}"]`);card.classList.toggle("done",played);
+    $("best-"+g).textContent=played?(b===null?"Played":`Played: ${fmtScore(g,b)}`):"";}
   const r=rankOf("overall",player.id);$("hub-overall").textContent=r?`Overall rank #${r.rank} of ${r.of}. Play all three to climb.`:"Play all three games to get an overall rank.";
 }
 function tvRows(g,limit){
   const rows=g==="overall"?overallBoard().slice(0,limit):bestByPlayer(g).slice(0,limit);
-  return rows.map((p,i)=>`<div class="rowx ${i===0?"top":""}"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${PARTS[x]} ${p.parts[x]??"–"}`).join(" · ")+(p.company?` · ${esc(p.company)}`:""):esc(p.company||"")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`);
+  return rows.map((p,i)=>`<div class="rowx ${i===0?"top":""}"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${PARTS[x]} ${p.parts[x]??"–"}`).join(" · ")+(p.company?` · ${esc(p.company)}`:""):[g==="math"&&typeof p.tie==="number"&&p.tie<99999?`${(p.tie/1000).toFixed(1)} s per answer`:"",esc(p.company||"")].filter(Boolean).join(" · ")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`);
 }
 function renderTV(){
   const games=Object.keys(GAMES).map(g=>{const r=tvRows(g,5);return `<div class="col"><h2>${GAMES[g].name}</h2><div class="muted">${BOARD_SUB[g]}</div>${r.length?r.join(""):`<div class="empty">No scores yet</div>`}</div>`;}).join("");
@@ -550,7 +559,7 @@ $("btn-register").addEventListener("click",()=>go("register"));
 $("btn-switch").addEventListener("click",()=>{player=null;ls.del("tern-play-player");go("start");});
 $("reg-form").addEventListener("submit",async(ev)=>{
   ev.preventDefault();
-  const f=ev.target;const name=f.name.value.trim(),mobile=f.mobile.value.trim(),email=f.email.value.trim(),company=f.company.value.trim();
+  const f=ev.target;const name=f.name.value.trim(),mobile=f.mobile.value.trim(),email=f.email.value.trim(),company="";
   const err=$("reg-err");err.textContent="";
   if(name.length<2)return err.textContent="Please enter your name.";
   if(mobile.replace(/\D/g,"").length<7)return err.textContent="Please enter a valid mobile number.";
@@ -560,7 +569,7 @@ $("reg-form").addEventListener("submit",async(ev)=>{
   const now=new Date().toISOString();
   const doc={name,mobile,email,company,consentAt:now,createdAt:now,event:cfg.event};
   let id;
-  try{id=await store.addPlayer(doc);}catch(e){console.warn(e);err.textContent="Could not save right now. Please try again.";$("reg-submit").disabled=false;return;}
+  try{id=await store.addPlayer(doc);}catch(e){console.warn(e);err.textContent=(e&&e.message&&/required|valid/i.test(e.message))?e.message.replace(/^Error:\s*/,""):"Could not save right now. Please try again.";$("reg-submit").disabled=false;return;}
   player={id,name,mobile,email,company};ls.set("tern-play-player",JSON.stringify(player));
   f.reset();$("reg-submit").disabled=false;go("hub");
 });
@@ -570,7 +579,6 @@ $("nav-lb").addEventListener("click",()=>go("lb"));
 $("lb-back").addEventListener("click",()=>go(player?"hub":"start"));
 $("lb-tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lbGame=b.dataset.g;renderLB();});
 document.querySelectorAll("#v-hub .card").forEach(c=>c.addEventListener("click",()=>startGame(c.dataset.game)));
-$("res-again").addEventListener("click",()=>startGame(lastGame));
 $("res-hub").addEventListener("click",()=>go("hub"));
 $("res-lb").addEventListener("click",()=>{lbGame=lastGame;go("lb");});
 
@@ -580,22 +588,24 @@ function clearTimers(){activeTimers.forEach(clearTimeout);activeTimers=[];}
 
 function startGame(g){
   if(!player){go("register");return;}
+  if(hasPlayed(g)){go("hub");return;}
   clearTimers();lastGame=g;show("count");
   let n=3;$("count-n").textContent=n;$("count-l").textContent=GAMES[g].name;
   const tick=()=>{n--;if(n>0){$("count-n").textContent=n;later(tick,800);}else{$("count-n").textContent="Go";later(()=>{if(g==="math")runMath();else if(g==="borders")runBorders();else runReaction();},500);}};
   later(tick,800);
 }
 
-async function finish(g,score,details,extraHtml){
+async function finish(g,score,details,extraHtml,extraFields){
   clearTimers();
   const now=new Date().toISOString();
-  const doc={playerId:player.id,name:displayName(player.name),company:player.company||"",game:g,score,event:cfg.event,createdAt:now,details:details||{}};
+  const doc={playerId:player.id,name:displayName(player.name),company:player.company||"",game:g,score,event:cfg.event,createdAt:now,details:details||{},...(extraFields||{})};
+  markPlayed(g);
   let id="local-"+(++localPlayCounter);
   try{id=await store.addPlay(doc);}catch(e){console.warn("save play",e);}
   plays.set(id,{id,...doc});
   $("res-game").textContent=GAMES[g].name;
   $("res-score").textContent=fmtScore(g,score);
-  $("res-lab").textContent=g==="reaction"?"average reaction time":g==="borders"?(score===0?"no time recorded":"total time, penalties included"):"points";
+  $("res-lab").textContent=g==="reaction"?"average reaction time":g==="borders"?(score===0?"no time recorded":"total time, penalties included"):(details&&details.correct?`points · ${details.correct} correct · ${(details.avgMs/1000).toFixed(1)} s per answer`:"points");
   if(g==="borders"&&score===0)$("res-score").textContent="–";
   const r=rankOf(g,player.id);$("res-rank").innerHTML=r?`Rank <b>#${r.rank}</b> of ${r.of}`:"";
   const b=myBest(g);$("res-best").textContent=b!==null?`Your best: ${fmtScore(g,b)}`:"";
@@ -620,68 +630,84 @@ function mathQuestion(level){
 }
 function runMath(){
   show("math");
-  let score=0,correct=0,streak=0,answered=0,left=60,locked=false;
-  const total=60;
-  $("m-score").textContent="0";$("m-time").textContent="60";$("m-time").classList.remove("low");$("m-bar").style.width="100%";$("m-streak").textContent="";
+  let score=0,correct=0,streak=0,answered=0,left=30,locked=false,done=false,correctMs=0,shownAt=0;
+  const total=30;
+  $("m-score").textContent="0";$("m-time").textContent=String(total);$("m-time").classList.remove("low");$("m-bar").style.width="100%";$("m-streak").textContent="";$("m-stats").textContent="";
   const level=()=>Math.min(2,Math.floor(correct/5));
   let q;
-  const next=()=>{q=mathQuestion(level());$("m-q").textContent=q.text;$("m-opts").innerHTML=q.opts.map(o=>`<button type="button" data-v="${o}">${o}</button>`).join("");locked=false;};
-  $("m-opts").onclick=(e)=>{const b=e.target.closest("button");if(!b||locked)return;locked=true;answered++;
+  const stats=()=>{$("m-stats").textContent=correct?`${correct} correct · ${(correctMs/correct/1000).toFixed(1)} s per answer`:"";};
+  const next=()=>{q=mathQuestion(level());$("m-q").textContent=q.text;$("m-opts").innerHTML=q.opts.map(o=>`<button type="button" data-v="${o}">${o}</button>`).join("");locked=false;shownAt=performance.now();};
+  const end=()=>{if(done)return;done=true;$("m-opts").onclick=null;const avgMs=correct?Math.round(correctMs/correct):99999;
+    finish("math",score,{correct,answered,avgMs,tie:avgMs},null,{tie:avgMs,correct});};
+  $("m-opts").onclick=(e)=>{const b=e.target.closest("button");if(!b||locked||done)return;locked=true;answered++;
     const v=Number(b.dataset.v);
-    if(v===q.ans){correct++;streak++;const pts=streak>=3?15:10;score+=pts;b.classList.add("ok");$("m-score").textContent=score;$("m-streak").textContent=streak>=3?`Streak ${streak}: +15`:"";}
+    if(v===q.ans){correct++;streak++;correctMs+=performance.now()-shownAt;const pts=streak>=3?15:10;score+=pts;b.classList.add("ok");$("m-score").textContent=score;$("m-streak").textContent=streak>=3?`Streak ${streak}: +15`:"";}
     else{streak=0;b.classList.add("bad");$("m-streak").textContent="";[...$("m-opts").children].find(x=>Number(x.dataset.v)===q.ans)?.classList.add("ok");}
-    later(next,v===q.ans?220:600);};
+    stats();later(next,v===q.ans?220:600);};
+  $("m-giveup").onclick=()=>{const b=$("m-giveup");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Sure? Tap again";setTimeout(()=>{b.dataset.c="";b.textContent="Give up";},3000);return;}b.dataset.c="";b.textContent="Give up";end();};
   next();
-  const t=setInterval(()=>{left--;$("m-time").textContent=left;$("m-bar").style.width=(left/total*100)+"%";if(left<=10)$("m-time").classList.add("low");
-    if(left<=0){clearInterval(t);$("m-opts").onclick=null;finish("math",score,{correct,answered});}},1000);
+  const t=setInterval(()=>{if(done){clearInterval(t);return;}left--;$("m-time").textContent=left;$("m-bar").style.width=(left/total*100)+"%";if(left<=10)$("m-time").classList.add("low");
+    if(left<=0){clearInterval(t);end();}},1000);
   activeTimers.push(t);
 }
 
-/* ---------- Border Hop: two routes against the clock ---------- */
-const BH_CAP=180,BH_WRONG=10,BH_EXTRA=20;
+/* ---------- Border Hop: two routes against the clock, build from either end ---------- */
+const BH_CAP=180,BH_WRONG=10,BH_EXTRA=20,BH_SWITCH=15;
 function runBorders(){
   show("borders");
   const rounds=[makePuzzle("short"),makePuzzle("long")];
   let ri=0,done=false,sel=-1,items=[];const results=[];const startedAt=Date.now();let roundStart=startedAt;
-  let pz,chain,wrongSet,wrong;
+  let pz,leftC,rightC,wrongSet,wrong,switches,lastSide,won;
   const svg=$("b-map");mountMap(svg);let fitted=WORLD_VB,zoomed=true;
   svg.onclick=()=>{zoomed=!zoomed;setView(svg,zoomed?fitted:WORLD_VB);};
   const input=$("b-input"),list=$("b-list");
   const elapsed=()=>(Date.now()-startedAt)/1000;
   const msg=(t,cls)=>{$("b-msg").textContent=t;$("b-msg").className="msg "+(cls||"");};
-  const renderChain=()=>{$("b-hops").textContent=chain.length-1;$("b-chain").innerHTML=chain.map((c,i)=>`<span class="chip ${i===0?"start":""}">${esc(c)}</span>`).join('<span class="chip arrow">›</span>')+(chain[chain.length-1]===pz.target?"":`<span class="chip arrow">›</span><span class="chip goal">${esc(pz.target)}</span>`);};
+  const chip=(c,cls)=>`<span class="chip ${cls||""}">${esc(c)}</span>`;
+  const arrow='<span class="chip arrow">›</span>';
+  const renderChain=()=>{$("b-hops").textContent=leftC.length-1+rightC.length-1;
+    if(won){$("b-chain").innerHTML=won.map((c,i)=>chip(c,i===0?"start":i===won.length-1?"goal":"")).join(arrow);return;}
+    $("b-chain").innerHTML=leftC.map((c,i)=>chip(c,i===0?"start":"")).join(arrow)+arrow+'<span class="chip arrow">…</span>'+arrow+rightC.map((c,i)=>chip(c,i===rightC.length-1?"goal":"")).join(arrow);};
   const renderList=()=>{list.innerHTML=items.map((n,i)=>`<li class="${i===sel?"sel":""}" data-i="${i}">${esc(n)}</li>`).join("");list.classList.toggle("on",items.length>0);};
-  const mapStates=()=>{const st={};for(const w of wrongSet)st[w]="s-wrong";for(const c of chain)st[c]="s-chain";st[pz.start]="s-start";const last=chain[chain.length-1];st[pz.target]=last===pz.target?"s-target s-cur":"s-target";if(chain.length>1&&last!==pz.target)st[last]=(st[last]||"")+" s-cur";return st;};
+  const mapStates=()=>{const st={};for(const w of wrongSet)st[w]="s-wrong";for(const c of leftC)st[c]="s-chain";for(const c of rightC)st[c]="s-chain";st[pz.start]="s-start";st[pz.target]="s-target";
+    if(!won){const a=leftC[leftC.length-1],b=rightC[0];st[a]=(st[a]||"")+" s-cur";st[b]=(st[b]||"")+" s-cur";}return st;};
   const repaint=()=>paintMap(svg,mapStates(),[pz.start,pz.target]);
-  const loadRound=()=>{pz=rounds[ri];chain=[pz.start];wrongSet=new Set();wrong=0;roundStart=Date.now();sel=-1;items=[];
+  const loadRound=()=>{pz=rounds[ri];leftC=[pz.start];rightC=[pz.target];wrongSet=new Set();wrong=0;switches=0;lastSide=null;won=null;roundStart=Date.now();sel=-1;items=[];
     $("b-round").textContent=`Route ${ri+1} of 2`;$("b-start").textContent=pz.start;$("b-target").textContent=pz.target;$("b-opt").textContent=pz.optimal;
     fitted=fitBox([pz.start,pz.target],1.6);zoomed=true;setView(svg,fitted);input.value="";renderChain();renderList();repaint();
-    msg(ri===0?"Short route first. Type the next country.":"Now the long one. Same rules, more hops.","");};
-  const end=(won,gaveUp)=>{if(done)return;done=true;input.blur();
-    const total=elapsed();const wrongTotal=results.reduce((a,r)=>a+r.wrong,0)+(won?0:wrong);const extra=results.reduce((a,r)=>a+Math.max(0,r.chain.length-1-r.optimal),0);
-    const score=won?Math.round(total+BH_WRONG*wrongTotal+BH_EXTRA*extra):0;
+    msg(ri===0?"Short route first. Add a country next to either end.":"Now the long one. Same rules, more hops.","");};
+  const end=(finished,gaveUp)=>{if(done)return;done=true;input.blur();
+    const total=elapsed();
+    const wrongTotal=results.reduce((a,r)=>a+r.wrong,0)+(finished?0:wrong);
+    const extra=results.reduce((a,r)=>a+Math.max(0,r.chain.length-1-r.optimal),0);
+    const sw=results.reduce((a,r)=>a+r.switches,0)+(finished?0:switches);
+    const score=finished?Math.round(total+BH_WRONG*wrongTotal+BH_EXTRA*extra+BH_SWITCH*sw):0;
     const rows=rounds.map((r,i)=>{const res=results[i];const label=i===0?"Short route":"Long route";
-      return `<div class="mapwrap tall" style="margin:0 0 8px"><svg id="res-map-${i}" viewBox="0 61.4 2000 1315.8" preserveAspectRatio="xMidYMid meet"></svg></div><div style="margin-bottom:14px"><b>${label}</b> <span class="muted">${esc(r.start)} to ${esc(r.target)}, shortest ${r.optimal} hops</span><br>${res?`${esc(res.chain.join(" › "))}<br><span class="muted">${fmtTime(res.time)}${res.wrong?`, ${res.wrong} wrong ${res.wrong===1?"guess":"guesses"}`:""}${res.chain.length-1>r.optimal?`, ${res.chain.length-1-r.optimal} extra ${res.chain.length-1-r.optimal===1?"hop":"hops"}`:""}</span>`:`<span class="muted">Not completed. Shortest route: ${esc(r.route.join(" › "))}</span>`}</div>`;}).join("");
-    const extraHtml=`${rows}${won?`<div class="muted">Time ${fmtTime(total)}${wrongTotal?` + ${BH_WRONG*wrongTotal} s for wrong guesses`:""}${extra?` + ${BH_EXTRA*extra} s for extra hops`:""}</div>`:""}`;
-    finish("borders",score,{rounds:rounds.map((r,i)=>({start:r.start,target:r.target,optimal:r.optimal,chain:results[i]?results[i].chain:chain,wrong:results[i]?results[i].wrong:wrong,time:results[i]?results[i].time:null})),won,gaveUp:!!gaveUp,total:Math.round(total),wrongTotal,extraHops:extra},extraHtml).then(()=>{
-      rounds.forEach((r,i)=>{const rs=$("res-map-"+i);if(!rs)return;mountMap(rs);const ch=results[i]?results[i].chain:(i===ri?chain:[r.start]);const st={};for(const c of ch)st[c]="s-chain";for(const x of r.route)if(!ch.includes(x))st[x]="s-route";st[r.start]="s-start";st[r.target]="s-target";setView(rs,fitBox([...ch,...r.route],4/3));paintMap(rs,st,[r.start,r.target]);});});};
-  const guess=(raw)=>{if(done)return;const c=resolveCountry(raw);input.value="";items=[];sel=-1;renderList();
+      const pen=res?[res.wrong?`${res.wrong} wrong ${res.wrong===1?"guess":"guesses"}`:"",res.chain.length-1>r.optimal?`${res.chain.length-1-r.optimal} extra ${res.chain.length-1-r.optimal===1?"hop":"hops"}`:"",res.switches?`${res.switches} ${res.switches===1?"switch":"switches"} of end`:""].filter(Boolean).join(", "):"";
+      return `<div class="mapwrap tall" style="margin:0 0 8px"><svg id="res-map-${i}" viewBox="0 61.4 2000 1315.8" preserveAspectRatio="xMidYMid meet"></svg></div><div style="margin-bottom:14px"><b>${label}</b> <span class="muted">${esc(r.start)} to ${esc(r.target)}, shortest ${r.optimal} hops</span><br>${res?`${esc(res.chain.join(" › "))}<br><span class="muted">${fmtTime(res.time)}${pen?", "+pen:""}</span>`:`<span class="muted">Not completed. Shortest route: ${esc(r.route.join(" › "))}</span>`}</div>`;}).join("");
+    const extraHtml=`${rows}${finished?`<div class="muted">Time ${fmtTime(total)}${wrongTotal?` + ${BH_WRONG*wrongTotal} s for wrong guesses`:""}${extra?` + ${BH_EXTRA*extra} s for extra hops`:""}${sw?` + ${BH_SWITCH*sw} s for switching ends`:""}</div>`:""}`;
+    finish("borders",score,{rounds:rounds.map((r,i)=>({start:r.start,target:r.target,optimal:r.optimal,chain:results[i]?results[i].chain:leftC.concat(["…"],rightC),wrong:results[i]?results[i].wrong:wrong,switches:results[i]?results[i].switches:switches,time:results[i]?results[i].time:null})),won:!!finished,gaveUp:!!gaveUp,total:Math.round(total),wrongTotal,extraHops:extra,switches:sw},extraHtml).then(()=>{
+      rounds.forEach((r,i)=>{const rs=$("res-map-"+i);if(!rs)return;mountMap(rs);const ch=results[i]?results[i].chain:(i===ri?leftC.concat(rightC):[r.start]);const st={};for(const c of ch)st[c]="s-chain";for(const x of r.route)if(!ch.includes(x))st[x]="s-route";st[r.start]="s-start";st[r.target]="s-target";setView(rs,fitBox([...ch,...r.route],4/3));paintMap(rs,st,[r.start,r.target]);});});};
+  const completeRound=()=>{const chain=won;const t=(Date.now()-roundStart)/1000;results.push({chain:[...chain],wrong,switches,optimal:pz.optimal,time:t});renderChain();repaint();
+    if(ri===0){msg(`Route 1 done in ${fmtTime(t)}. Loading the long one.`,"good");later(()=>{ri=1;loadRound();},1200);}
+    else{msg("Both routes done!","good");later(()=>end(true),600);}};
+  const guess=(raw)=>{if(done||won)return;const c=resolveCountry(raw);input.value="";items=[];sel=-1;renderList();
     if(!c){msg("Pick a country from the suggestions.","bad");return;}
-    const last=chain[chain.length-1];
-    if(c===last){msg(`You are already in ${c}.`,"bad");return;}
-    if(chain.includes(c)){wrong++;msg(`${c} is already in your route.`,"bad");return;}
-    if(!(BORDERS[last]||[]).includes(c)){wrong++;wrongSet.add(c);msg(`${c} does not border ${last}.`,"bad");repaint();return;}
-    chain.push(c);renderChain();repaint();
-    if(c===pz.target){const t=(Date.now()-roundStart)/1000;results.push({chain:[...chain],wrong,optimal:pz.optimal,time:t});
-      if(ri===0){msg(`Route 1 done in ${fmtTime(t)}. Loading the long one.`,"good");later(()=>{ri=1;loadRound();},1200);}
-      else{msg("Both routes done!","good");later(()=>end(true),600);}}
-    else msg(`${c}. Keep going.`,"good");};
+    const a=leftC[leftC.length-1],b=rightC[0];
+    if(leftC.includes(c)||rightC.includes(c)){wrong++;msg(`${c} is already in your route.`,"bad");return;}
+    const bl=(BORDERS[a]||[]).includes(c),br=(BORDERS[b]||[]).includes(c);
+    if(!bl&&!br){wrong++;wrongSet.add(c);msg(a===b?`${c} does not border ${a}.`:`${c} does not border ${a} or ${b}.`,"bad");repaint();return;}
+    if(bl&&br){leftC.push(c);won=leftC.concat(rightC);completeRound();return;}
+    const side=bl?"L":"R";if(lastSide&&side!==lastSide)switches++;lastSide=side;
+    if(bl)leftC.push(c);else rightC.unshift(c);
+    if((BORDERS[leftC[leftC.length-1]]||[]).includes(rightC[0])){won=leftC.concat(rightC);completeRound();return;}
+    renderChain();repaint();msg(`${c} added ${bl?"after "+a:"before "+b}. Keep going.`,"good");};
   input.oninput=()=>{items=suggest(input.value);sel=items.length?0:-1;renderList();};
   input.onkeydown=(e)=>{if(e.key==="Enter"){e.preventDefault();if(items.length&&sel>=0)guess(items[sel]);else guess(input.value);}
     else if(e.key==="ArrowDown"&&items.length){e.preventDefault();sel=(sel+1)%items.length;renderList();}
     else if(e.key==="ArrowUp"&&items.length){e.preventDefault();sel=(sel-1+items.length)%items.length;renderList();}};
   list.onpointerdown=(e)=>{const li=e.target.closest("li");if(!li)return;e.preventDefault();guess(items[Number(li.dataset.i)]);input.focus();};
-  $("b-giveup").onclick=()=>end(false,true);
+  $("b-giveup").onclick=()=>{const b=$("b-giveup");if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="Sure? Tap again";setTimeout(()=>{b.dataset.c="";b.textContent="Give up";},3000);return;}b.dataset.c="";b.textContent="Give up";end(false,true);};
   $("b-time").textContent="0:00";$("b-time").classList.remove("low");$("b-bar").style.width="100%";
   loadRound();later(()=>input.focus(),50);
   const t=setInterval(()=>{if(done){clearInterval(t);return;}const e=elapsed();$("b-time").textContent=fmtTime(e);$("b-bar").style.width=Math.max(0,(1-e/BH_CAP)*100)+"%";if(BH_CAP-e<=20)$("b-time").classList.add("low");

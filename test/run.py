@@ -36,7 +36,6 @@ async def main():
         await page.fill("input[name=name]", "Miljan Ivanovic")
         await page.fill("input[name=mobile]", "+971501234567")
         await page.fill("input[name=email]", "miljan@example.com")
-        await page.fill("input[name=company]", "Tern")
         await page.click("#reg-submit"); await page.wait_for_timeout(100)
         assert "consent" in (await page.text_content("#reg-err")).lower()
         await page.check("input[name=consent]")
@@ -46,19 +45,19 @@ async def main():
         n = await page.evaluate("window.__sheet ? window.__sheet.players.length : [...window.__mockStore.keys()].filter(k=>k.startsWith('players/')).length")
         assert n == 1, f"player saved {n}"
 
-        # QUICK MATH: answer correctly for ~8 questions then wait out the clock quickly by faking the timer? Just play 8 rounds.
+        # QUICK MATH: answer 8 questions then give up (counts as the one attempt)
         await page.click("button.card[data-game=math]")
         await page.wait_for_timeout(900)
         await page.screenshot(path=f"{OUT}/04-countdown.png")
         await page.wait_for_selector("#v-math.on", timeout=6000)
         await page.wait_for_timeout(100)
+        assert await page.text_content("#m-time") == "30"
         for i in range(8):
             q = await page.text_content("#m-q")
             expr = q.replace("×", "*").replace("÷", "/").replace("−", "-")
             ans = eval(expr)
             btn = page.locator(f"#m-opts button[data-v='{int(ans)}']")
             if i == 5:
-                # deliberately wrong once
                 wrong = page.locator("#m-opts button").filter(has_not_text=str(int(ans))).first
                 await wrong.click()
             else:
@@ -67,17 +66,26 @@ async def main():
         await page.screenshot(path=f"{OUT}/05-math.png")
         score = int(await page.text_content("#m-score"))
         assert score >= 60, f"score {score}"
-        # fast-forward: set timer by evaluating remaining via dispatch? Simplest: wait remaining seconds (~50s) -> too slow; instead override Date? We'll wait.
-        print("math score so far", score, "(waiting for clock)")
-        await page.wait_for_selector("#v-result.on", timeout=70000)
+        await page.click("#m-giveup"); await page.wait_for_timeout(100)
+        assert "Sure" in (await page.text_content("#m-giveup"))
+        await page.click("#m-giveup")
+        await page.wait_for_selector("#v-result.on", timeout=5000)
         await page.screenshot(path=f"{OUT}/06-result-math.png")
         rank = await page.text_content("#res-rank")
         assert "#1" in rank, rank
+        assert "s per answer" in (await page.text_content("#res-lab"))
+        assert await page.locator("#res-again").count() == 0
         plays = await page.evaluate("window.__sheet ? window.__sheet.plays : [...window.__mockStore.entries()].filter(([k])=>k.startsWith('plays/')).map(([k,v])=>v.data)")
         assert plays[0]["game"] == "math" and plays[0]["score"] == score, plays
+        assert isinstance(plays[0].get("tie"), (int, float)), plays[0]
+        # one attempt: card disabled
+        await page.click("#res-hub"); await page.wait_for_timeout(200)
+        assert "done" in (await page.get_attribute("button.card[data-game=math]", "class"))
+        assert "Played" in (await page.text_content("#best-math"))
+        await page.screenshot(path=f"{OUT}/03b-hub-after-math.png")
 
         # BORDER HOP
-        await page.click("#res-hub"); await page.click("button.card[data-game=borders]")
+        await page.click("button.card[data-game=borders]")
         await page.wait_for_selector("#v-borders.on", timeout=6000); await page.wait_for_timeout(150)
         for rnd in range(2):
             start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
@@ -91,11 +99,14 @@ async def main():
                 await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
                 await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
                 print("msg", await page.text_content("#b-msg"))
-            for c in route[1:]:
+            order = ([route[-2]] + route[1:-2]) if rnd == 0 and len(route) > 3 else route[1:-1]
+            for c in order:
                 await page.fill("#b-input", c[:5])
                 await page.wait_for_timeout(80)
                 await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
                 await page.wait_for_timeout(120)
+                if await page.evaluate("!!document.querySelector('#v-result.on')") or "done" in (await page.text_content("#b-msg")):
+                    break
             if rnd == 0:
                 await page.screenshot(path=f"{OUT}/08-borders-done.png")
                 await page.click("#b-map"); await page.wait_for_timeout(100)
@@ -107,7 +118,7 @@ async def main():
         await page.wait_for_timeout(300)
         await page.screenshot(path=f"{OUT}/09-result-borders.png", full_page=True)
         bscore = await page.text_content("#res-score")
-        print("borders time", bscore, await page.text_content("#res-lab"))
+        print("borders time", bscore, await page.text_content("#res-lab"), "|", await page.text_content("#res-extra"))
         assert ":" in bscore
         assert await page.locator("#res-map-0 path").count() > 100 and await page.locator("#res-map-1 path").count() > 100
 

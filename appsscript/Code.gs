@@ -5,7 +5,7 @@
  * Page: <web app url>      TV board: <web app url>?v=tv      Leads: the spreadsheet below
  */
 var SPREADSHEET_ID = '1YljerbTEPfulUp8D-vQT5DG2GE63TZTpSHMT1t5xrvY';
-var HTML_FILE_ID = '1G3EcRpvQjnBg2bXH9pN8LoHysKkgAvVK';
+var HTML_FILE_ID = '1RKbzEUNsHFeXUjuM7GFRfOGLcyFNJhFO';
 var HTML_FILE_NAME = 'tern-play-page.html';
 var PLAYER_COLS = ['id', 'name', 'mobile', 'email', 'company', 'consentAt', 'createdAt', 'event'];
 var PLAY_COLS = ['id', 'playerId', 'name', 'company', 'game', 'score', 'event', 'createdAt', 'details'];
@@ -81,7 +81,12 @@ function getPlays(event) {
   for (var i = 1; i < vals.length; i++) {
     var r = vals[i];
     if (String(r[6]) !== event) continue;
-    out.push({ id: String(r[0]), playerId: String(r[1]), name: String(r[2]), company: String(r[3]), game: String(r[4]), score: Number(r[5]), createdAt: String(r[7]) });
+    var det = {};
+    try { det = r[8] ? JSON.parse(String(r[8])) : {}; } catch (err) { det = {}; }
+    var row = { id: String(r[0]), playerId: String(r[1]), name: String(r[2]), company: String(r[3]), game: String(r[4]), score: Number(r[5]), createdAt: String(r[7]) };
+    if (typeof det.tie === 'number') row.tie = det.tie;
+    if (typeof det.correct === 'number') row.correct = det.correct;
+    out.push(row);
   }
   var json = JSON.stringify(out);
   if (json.length < 90000) cache.put(key, json, 5);
@@ -95,11 +100,22 @@ function addPlayer(d) {
   if (mobile.replace(/\D/g, '').length < 7) throw new Error('Mobile is required');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Email is not valid');
   if (!d.consentAt) throw new Error('Consent is required');
+  var event = clean_(d.event, 120) || DEFAULTS.event;
   var now = new Date().toISOString();
   var id = Utilities.getUuid();
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
-  try { sheet_('Players', PLAYER_COLS).appendRow([id, name, mobile, email, company, now, now, clean_(d.event, 120) || DEFAULTS.event]); }
+  try {
+    var sh = sheet_('Players', PLAYER_COLS);
+    var vals = sh.getDataRange().getValues();
+    var em = email.toLowerCase(), mb = mobile.replace(/\D/g, '').slice(-9);
+    for (var i = 1; i < vals.length; i++) {
+      if (String(vals[i][7]) !== event) continue;
+      var rowMobile = String(vals[i][2]).replace(/\D/g, '').slice(-9);
+      if (String(vals[i][3]).toLowerCase() === em || (mb && rowMobile === mb)) return { id: String(vals[i][0]), existing: true };
+    }
+    sh.appendRow([id, name, mobile, email, company, now, now, event]);
+  }
   finally { lock.releaseLock(); }
   return { id: id };
 }
