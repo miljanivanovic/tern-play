@@ -108,40 +108,32 @@ async def main():
         # BORDER HOP (step 2) straight from the result screen
         await page.click("#res-next")
         await page.wait_for_selector("#v-borders.on", timeout=6000); await page.wait_for_timeout(150)
-        for rnd in range(2):
-            start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
-            route = await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
-            print("round", rnd + 1, start, "->", target, opt, route)
-            assert len(route) - 1 == opt
-            assert (opt == 3) if rnd == 0 else (6 <= opt <= 8)
-            if rnd == 0:
-                await page.fill("#b-input", "Canada" if start not in ("United States", "Canada", "Mexico") else "Spain")
-                await page.wait_for_timeout(100)
-                await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
-                await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
-                print("msg", await page.text_content("#b-msg"))
-            order = ([route[-2]] + route[1:-2]) if rnd == 0 and len(route) > 3 else route[1:-1]
-            for c in order:
-                await page.fill("#b-input", c[:5])
-                await page.wait_for_timeout(80)
-                await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
-                await page.wait_for_timeout(120)
-                if await page.evaluate("!!document.querySelector('#v-result.on')") or "done" in (await page.text_content("#b-msg")):
-                    break
-            if rnd == 0:
-                await page.screenshot(path=f"{OUT}/08-borders-done.png")
-                await page.click("#b-map"); await page.wait_for_timeout(100)
-                await page.screenshot(path=f"{OUT}/08b-borders-world.png")
-                await page.wait_for_function("document.getElementById('b-round').textContent.includes('2 of 2')", timeout=5000)
-                await page.wait_for_timeout(150)
-                await page.screenshot(path=f"{OUT}/08c-borders-round2.png")
+        start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
+        route = await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
+        print("route", start, "->", target, opt, route)
+        assert len(route) - 1 == opt and 5 <= opt <= 6, "one route with 4 or 5 countries in between"
+        assert "One route" in (await page.text_content("#b-round"))
+        await page.fill("#b-input", "Canada" if start not in ("United States", "Canada", "Mexico") else "Spain")
+        await page.wait_for_timeout(100)
+        await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
+        await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
+        print("msg", await page.text_content("#b-msg"))
+        order = [route[-2]] + route[1:-2]   # one from the target end, the rest from the start end (one switch)
+        for c in order:
+            await page.fill("#b-input", c[:5])
+            await page.wait_for_timeout(80)
+            await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
+            await page.wait_for_timeout(120)
+            if await page.evaluate("!!document.querySelector('#v-result.on')") or "done" in (await page.text_content("#b-msg")):
+                break
+        await page.screenshot(path=f"{OUT}/08-borders-done.png")
         await page.wait_for_selector("#v-result.on", timeout=5000)
         await page.wait_for_timeout(300)
         await page.screenshot(path=f"{OUT}/09-result-borders.png", full_page=True)
         bscore = await page.text_content("#res-score")
         print("borders time", bscore, await page.text_content("#res-lab"), "|", await page.text_content("#res-extra"))
         assert ":" in bscore
-        assert await page.locator("#res-map-0 path").count() > 100 and await page.locator("#res-map-1 path").count() > 100
+        assert await page.locator("#res-map-0 path").count() > 100 and await page.locator("#res-map-1").count() == 0
 
         assert "Next: Reaction Test" in (await page.text_content("#res-next"))
 
