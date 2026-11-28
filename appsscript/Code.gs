@@ -12,8 +12,15 @@ var PLAY_COLS = ['id', 'playerId', 'name', 'company', 'game', 'score', 'event', 
 var DEFAULTS = { prizeLine: 'Top Overall Score wins a 2000 AED voucher redeemable when you pay rent using Tern', event: 'Event 1' };
 var OLD_PRIZE = 'Top scores win a prize at the stand';
 
+var HTML_CACHE_SECONDS = 21600; // 6 hours; open <web app url>?refresh=1 after uploading a new page
+
 function doGet(e) {
   var mode = (e && e.parameter && e.parameter.v) ? String(e.parameter.v).replace(/[^a-z]/g, '') : '';
+  if (e && e.parameter && e.parameter.refresh) {
+    var cache = CacheService.getScriptCache(), n = Number(cache.get('html:n') || 0), keys = ['html:n'];
+    for (var i = 0; i < n; i++) keys.push('html:' + i);
+    cache.removeAll(keys);
+  }
   var html = pageHtml_().replace('__MODE__', mode);
   return HtmlService.createHtmlOutput(html)
     .setTitle('Tern Play')
@@ -48,7 +55,7 @@ function pageHtml_() {
   var CH = 60000, count = Math.ceil(html.length / CH), obj = {};
   for (var j = 0; j < count; j++) obj['html:' + j] = html.substr(j * CH, CH);
   obj['html:n'] = String(count);
-  try { cache.putAll(obj, 120); } catch (err) {}
+  try { cache.putAll(obj, HTML_CACHE_SECONDS); } catch (err) {}
   return html;
 }
 
