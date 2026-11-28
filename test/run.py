@@ -111,18 +111,16 @@ async def main():
         start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
         route = await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
         print("route", start, "->", target, opt, route)
-        assert len(route) - 1 == opt and opt == 6, "one route with exactly 5 countries in between"
+        assert len(route) - 2 == opt and opt == 5, "one route with exactly 5 countries in between"
         assert "One route" in (await page.text_content("#b-round"))
         chips = await page.locator("#b-opts button").all_text_contents()
         print("options", chips)
-        assert all(c in chips for c in route[1:-1]), "every country in between is offered"
-        assert start not in chips and target not in chips, "ends are not options"
-        assert len(chips) >= len(route) - 2 + 3, "some decoys too"
-        # a wrong tap: a decoy that borders neither end right now
-        wrong = await page.evaluate(f"(()=>{{const r={json.dumps(route)};const chips={json.dumps(chips)};return chips.find(c=>!r.includes(c)&&!BORDERS[r[0]].includes(c)&&!BORDERS[r[r.length-1]].includes(c))||null;}})()")
-        if wrong:
-            await page.locator("#b-opts button", has_text=wrong).first.click(); await page.wait_for_timeout(100)
-            assert "does not border" in (await page.text_content("#b-msg")), await page.text_content("#b-msg")
+        assert sorted(chips) == sorted(route[1:-1]), "exactly the five countries in between are offered"
+        assert (await page.text_content("#b-opt")) == "5"
+        # a wrong tap: a route country that borders neither end yet (the middle one)
+        wrong = route[3]
+        await page.locator("#b-opts button", has_text=wrong).first.click(); await page.wait_for_timeout(100)
+        assert "does not border" in (await page.text_content("#b-msg")), await page.text_content("#b-msg")
         await page.screenshot(path=f"{OUT}/07-borders-options.png")
         order = [route[-2]] + route[1:-2]   # one from the target end, the rest from the start end (one switch)
         for c in order:
