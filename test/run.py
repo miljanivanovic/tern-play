@@ -22,10 +22,19 @@ async def main():
         page = await ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: errors.append("console." + m.type + ": " + m.text) if m.type in ("error",) else None)
+        if MODE == "gs":
+            # gate: games open in the future -> register disabled
+            await page.add_init_script("window.__opensAt = new Date(Date.now()+3600e3).toISOString();")
+            await page.goto(f"http://127.0.0.1:{PORT}/index.html"); await page.wait_for_timeout(400)
+            assert await page.is_disabled("#btn-register") and "open" in (await page.text_content("#gate-note"))
+            await page.screenshot(path=f"{OUT}/00-gated.png")
+            await page.evaluate("window.__opensAt = ''")
+            await page.add_init_script("window.__opensAt = '';")
         await page.goto(f"http://127.0.0.1:{PORT}/index.html")
         await page.wait_for_timeout(400)
         await page.screenshot(path=f"{OUT}/01-start.png")
         assert await page.is_visible("#v-start"), "start view"
+        assert not await page.is_disabled("#btn-register")
         assert await page.evaluate("getComputedStyle(document.getElementById('demo-note')).display") == "none", "demo note should be hidden with db"
 
         # register

@@ -54,7 +54,7 @@
   .card .tx b{display:block;font-family:Poppins,sans-serif;font-weight:600;font-size:17px}
   .card .tx small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
   .card .best{font-size:13px;color:var(--mint);margin-top:4px}
-  .card.done{opacity:.6;pointer-events:none} .card.done .ic{background:rgba(255,255,255,.08)}
+  .card.done,.card.locked{opacity:.6;pointer-events:none} .card.done .ic{background:rgba(255,255,255,.08)}
   .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
   .tabs button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:14px;color:var(--sub)}
   .tabs button.on{background:var(--teal);color:var(--white)}
@@ -293,6 +293,8 @@
       <div class="panel">
         <label class="f"><span>Prize line (shown on the start screen and TV)</span><input class="t" id="set-prize"></label>
         <label class="f"><span>Event name (leaderboard shows this event only)</span><input class="t" id="set-event"></label>
+        <label class="f"><span>Games open from (Dubai time, e.g. 2026-11-28 14:00, blank = always)</span><input class="t" id="set-opens" placeholder="2026-11-28 14:00"></label>
+        <label class="f"><span>Games close at (Dubai time, blank = never)</span><input class="t" id="set-closes" placeholder="2026-11-29 20:00"></label>
         <label class="f"><span>Admin PIN</span><input class="t" id="set-pin" inputmode="numeric"></label>
         <div class="row"><button class="btn small" id="set-save" type="button">Save settings</button><span class="muted" id="set-msg"></span></div>
         <p class="muted" style="margin:12px 0 0">To start a fresh leaderboard for a new show, change the event name and save. Leads are never deleted by this.</p>
@@ -315,7 +317,7 @@ const MAP={"countries":{"Tanzania":{"d":"M1188.3,1005.2L1189.2,1005.8L1209.4,101
 const WORLD_VB=[0,61.4,2000,1315.8];
 const EXCLUDE_FOR_PUZZLES=new Set(["Israel","Palestine"]);
 const GAMES={math:{name:"Quick Math",unit:"points",lower:false},borders:{name:"Border Hop",unit:"time",lower:true},reaction:{name:"Reaction Test",unit:"ms",lower:true}};
-const DEFAULTS={prizeLine:"Top scores win a prize at the stand",event:"Event 1",pin:"2026"};
+const DEFAULTS={prizeLine:"Top scores win a prize at the stand",event:"Event 1",pin:"2026",opensAt:"",closesAt:""};
 
 /* ---------- helpers ---------- */
 const $=(id)=>document.getElementById(id);
@@ -327,6 +329,15 @@ const ls={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set
 const ss={get(k){try{return sessionStorage.getItem(k);}catch(e){return null;}},set(k,v){try{sessionStorage.setItem(k,v);}catch(e){}}};
 const displayName=(name)=>{const p=String(name||"").trim().split(/\s+/);return p.length>1?`${p[0]} ${p[p.length-1][0].toUpperCase()}.`:p[0]||"Player";};
 const fmtTime=(s)=>`${Math.floor(s/60)}:${String(Math.round(s)%60).padStart(2,"0")}`;
+const fmtWhen=(iso)=>{try{return new Date(iso).toLocaleString("en-GB",{timeZone:"Asia/Dubai",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});}catch(e){return iso;}};
+function gameState(){const now=Date.now();const o=cfg.opensAt?Date.parse(cfg.opensAt):NaN;const c=cfg.closesAt?Date.parse(cfg.closesAt):NaN;
+  if(!isNaN(o)&&now<o)return {open:false,why:`The games open ${fmtWhen(cfg.opensAt)}. Come back then.`};
+  if(!isNaN(c)&&now>c)return {open:false,why:"The games have closed for this event. Thanks for playing."};
+  return {open:true,why:""};}
+function renderGate(){const g=gameState();const b=$("btn-register");b.disabled=!g.open;b.textContent=g.open?"Register to play":"Not open yet";
+  let n=$("gate-note");if(!n){n=document.createElement("div");n.id="gate-note";n.className="notice";b.parentNode.insertBefore(n,b);}n.style.display=g.open?"none":"";n.textContent=g.why;
+  let h=$("hub-gate");if(!h){h=document.createElement("div");h.id="hub-gate";h.className="notice";$("hub-overall").after(h);}h.style.display=g.open?"none":"";h.textContent=g.why;
+  document.querySelectorAll("#v-hub .card").forEach(c=>c.classList.toggle("locked",!g.open));}
 const fmtScore=(g,s)=>g==="reaction"?`${s} ms`:g==="borders"?fmtTime(s):String(s);
 
 /* country lookup */
@@ -485,7 +496,7 @@ const GS=!!(typeof google!=="undefined"&&google.script&&google.script.run);
 const API=!GS&&!(window.claude&&typeof window.claude.use==="function");
 function gsCall(fn,...args){return new Promise((res,rej)=>{google.script.run.withSuccessHandler(res).withFailureHandler(e=>rej(e instanceof Error?e:new Error(String(e&&e.message||e))))[fn](...args);});}
 let apiPoll=null,apiPlaysSig="",adminPoll=null,API_OK=true;
-function applyCfg(data){cfg={...DEFAULTS,...(data||{})};$("prize-start").textContent=cfg.prizeLine;if(currentView==="tv")renderTV();if(currentView==="admin")$("ad-event").textContent="Event: "+cfg.event;subscribePlays();}
+function applyCfg(data){cfg={...DEFAULTS,...(data||{})};$("prize-start").textContent=cfg.prizeLine;renderGate();if(currentView==="tv")renderTV();if(currentView==="admin")$("ad-event").textContent="Event: "+cfg.event;subscribePlays();}
 async function apiFetch(path,opts={}){
   const headers={"Content-Type":"application/json",...(opts.headers||{})};
   const pin=ss.get("tern-admin-pin");if(pin&&path.startsWith("/api/admin"))headers["x-admin-pin"]=pin;
@@ -526,7 +537,8 @@ function subscribePlayers(on){
 }
 async function initDb(){
   if(GS){try{const c=await gsCall("getConfig");dbReady=true;applyCfg(c);}catch(e){console.warn(e);applyCfg(null);}
-    setInterval(async()=>{try{const c=await gsCall("getConfig");if(c.event!==cfg.event||c.prizeLine!==cfg.prizeLine)applyCfg({...cfg,...c});}catch(e){}},45000);return;}
+    setInterval(async()=>{try{const c=await gsCall("getConfig");if(c.event!==cfg.event||c.prizeLine!==cfg.prizeLine||c.opensAt!==cfg.opensAt||c.closesAt!==cfg.closesAt)applyCfg({...cfg,...c});}catch(e){}},45000);
+    setInterval(renderGate,15000);return;}
   if(API){try{const c=await apiFetch("/api/config");dbReady=true;applyCfg(c);}catch(e){console.warn("no api",e);API_OK=false;markDemo();return;}
     setInterval(async()=>{try{const c=await apiFetch("/api/config");if(c.event!==cfg.event||c.prizeLine!==cfg.prizeLine)applyCfg({...cfg,...c});}catch(e){}},30000);return;}
   try{
@@ -565,6 +577,7 @@ $("reg-form").addEventListener("submit",async(ev)=>{
   if(mobile.replace(/\D/g,"").length<7)return err.textContent="Please enter a valid mobile number.";
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent="Please enter a valid email.";
   if(!f.consent.checked)return err.textContent="Please tick the consent box to play.";
+  if(!gameState().open)return err.textContent=gameState().why;
   $("reg-submit").disabled=true;
   const now=new Date().toISOString();
   const doc={name,mobile,email,company,consentAt:now,createdAt:now,event:cfg.event};
@@ -588,7 +601,7 @@ function clearTimers(){activeTimers.forEach(clearTimeout);activeTimers=[];}
 
 function startGame(g){
   if(!player){go("register");return;}
-  if(hasPlayed(g)){go("hub");return;}
+  if(hasPlayed(g)||!gameState().open){go("hub");return;}
   clearTimers();lastGame=g;show("count");
   let n=3;$("count-n").textContent=n;$("count-l").textContent=GAMES[g].name;
   const tick=()=>{n--;if(n>0){$("count-n").textContent=n;later(tick,800);}else{$("count-n").textContent="Go";later(()=>{if(g==="math")runMath();else if(g==="borders")runBorders();else runReaction();},500);}};
@@ -732,12 +745,14 @@ function runReaction(){
 }
 
 /* ---------- Admin ---------- */
+function localToIso(v){const m=String(v||"").trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);if(!m)return "";const d=new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00+04:00`);return isNaN(d)?"":d.toISOString();}
+function isoToLocal(iso){if(!iso)return "";try{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(iso));const g=(t)=>p.find(x=>x.type===t).value;return `${g("year")}-${g("month")}-${g("day")} ${g("hour")}:${g("minute")}`;}catch(e){return "";}}
 function adminOpen(){return (API&&API_OK)?!!ss.get("tern-admin-pin"):ss.get("tern-admin")==="1";}
 function renderAdmin(){
   if(GS){$("ad-gate").style.display="none";$("ad-main").style.display="none";let n=$("ad-gs");if(!n){n=document.createElement("div");n.id="ad-gs";n.className="panel";$("v-admin").appendChild(n);}
     n.innerHTML=`<h2 style="font-size:24px;margin-bottom:8px">Leads</h2><p class="sub" style="margin:0 0 12px">Every registration and every play is a row in the Google Sheet behind this page. Open it to see the leads, filter, or download as Excel or CSV. The prize line and event name live in its Config tab.</p>${cfg.sheetUrl?`<a class="btn" href="${esc(cfg.sheetUrl)}" target="_blank" rel="noopener">Open the Google Sheet</a>`:""}`;return;}
   const open=adminOpen();$("ad-gate").style.display=open?"none":"";$("ad-main").style.display=open?"":"none";
-  if(open){$("ad-event").textContent="Event: "+cfg.event;$("set-prize").value=cfg.prizeLine;$("set-event").value=cfg.event;$("set-pin").value=cfg.pin;subscribePlayers(true);renderAdminTable();}
+  if(open){$("ad-event").textContent="Event: "+cfg.event;$("set-prize").value=cfg.prizeLine;$("set-event").value=cfg.event;$("set-pin").value=cfg.pin;$("set-opens").value=isoToLocal(cfg.opensAt);$("set-closes").value=isoToLocal(cfg.closesAt);subscribePlayers(true);renderAdminTable();}
 }
 $("ad-enter").addEventListener("click",async()=>{const ok=await store.login($("ad-pin").value.trim());if(ok){$("ad-pin").value="";$("ad-err").textContent="";renderAdmin();}else $("ad-err").textContent="Wrong PIN.";});
 $("ad-pin").addEventListener("keydown",e=>{if(e.key==="Enter")$("ad-enter").click();});
@@ -777,7 +792,7 @@ $("ad-csv").addEventListener("click",async()=>{const text=csvText();const filena
   $("ad-csvtext").value=text;$("ad-csvbox").style.display="";});
 $("ad-copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText($("ad-csvtext").value);$("ad-copy").textContent="Copied";}catch(e){$("ad-csvtext").select();}});
 $("set-save").addEventListener("click",async()=>{
-  const next={prizeLine:$("set-prize").value.trim()||DEFAULTS.prizeLine,event:$("set-event").value.trim()||DEFAULTS.event,pin:$("set-pin").value.trim()||DEFAULTS.pin};
+  const next={prizeLine:$("set-prize").value.trim()||DEFAULTS.prizeLine,event:$("set-event").value.trim()||DEFAULTS.event,pin:$("set-pin").value.trim()||DEFAULTS.pin,opensAt:localToIso($("set-opens").value),closesAt:localToIso($("set-closes").value)};
   $("set-msg").textContent="Saving";
   try{await store.saveConfig(next);applyCfg(next);$("set-msg").textContent="Saved";}catch(e){console.warn(e);$("set-msg").textContent="Could not save.";}
   setTimeout(()=>{$("set-msg").textContent="";},2000);

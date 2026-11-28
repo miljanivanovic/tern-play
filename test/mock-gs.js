@@ -1,10 +1,11 @@
 // Mock of google.script.run backed by an in-memory "sheet"
 (() => {
   const rows = { players: [], plays: [] };
-  const cfg = { prizeLine: "Top scores win a prize at the stand", event: "Event 1", sheetUrl: "https://docs.google.com/spreadsheets/d/mock" };
+  const cfg = { prizeLine: "Top scores win a prize at the stand", event: "Event 1", sheetUrl: "https://docs.google.com/spreadsheets/d/mock", opensAt: window.__opensAt || "", closesAt: "" };
+  window.__cfg = cfg;
   let seq = 0;
   const fns = {
-    getConfig: () => ({ ...cfg }),
+    getConfig: () => ({ ...cfg, opensAt: window.__opensAt || "" }),
     getPlays: (event) => rows.plays.filter(p => p.event === event).map(p => ({ id: p.id, playerId: p.playerId, name: p.name, company: p.company, game: p.game, score: p.score, createdAt: p.createdAt, tie: p.tie, correct: p.correct })),
     addPlayer: (d) => { if (!d.name || d.name.length < 2) throw new Error("Name is required"); const id = "p" + (++seq); rows.players.push({ id, ...d }); return { id }; },
     addPlay: (d) => { const id = "y" + (++seq); rows.plays.push({ id, ...d }); return { id }; },

@@ -58,15 +58,39 @@ function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u0
 function getConfig() {
   var sh = sheet_('Config', ['key', 'value']);
   var vals = sh.getDataRange().getValues();
-  var cfg = { prizeLine: DEFAULTS.prizeLine, event: DEFAULTS.event };
-  if (vals.length < 2) {
-    sh.appendRow(['prizeLine', DEFAULTS.prizeLine]);
-    sh.appendRow(['event', DEFAULTS.event]);
-  } else {
-    for (var i = 1; i < vals.length; i++) { var k = String(vals[i][0]); if (k === 'prizeLine' || k === 'event') { var v = clean_(vals[i][1], 120); if (v) cfg[k] = v; } }
+  var cfg = { prizeLine: DEFAULTS.prizeLine, event: DEFAULTS.event, opensAt: '', closesAt: '' };
+  var seen = {};
+  for (var i = 1; i < vals.length; i++) {
+    var k = String(vals[i][0]); seen[k] = true;
+    if (k === 'prizeLine' || k === 'event') { var v = clean_(vals[i][1], 120); if (v) cfg[k] = v; }
+    if (k === 'opensAt' || k === 'closesAt') cfg[k] = dubaiToIso_(vals[i][1]);
   }
+  var rows = [];
+  if (!seen.prizeLine) rows.push(['prizeLine', DEFAULTS.prizeLine]);
+  if (!seen.event) rows.push(['event', DEFAULTS.event]);
+  if (!seen.opensAt) rows.push(['opensAt', '']);
+  if (!seen.closesAt) rows.push(['closesAt', '']);
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, 2).setValues(rows);
   cfg.sheetUrl = ss_().getUrl();
   return cfg;
+}
+
+// Config cells hold Dubai time as text like 2026-11-28 14:00 (a real date cell works too).
+function dubaiToIso_(v) {
+  if (v instanceof Date && !isNaN(v)) {
+    var local = Utilities.formatDate(v, 'Asia/Dubai', "yyyy-MM-dd'T'HH:mm:ss");
+    return new Date(local + '+04:00').toISOString();
+  }
+  var m = String(v || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return '';
+  var d = new Date(m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':00+04:00');
+  return isNaN(d) ? '' : d.toISOString();
+}
+function assertOpen_() {
+  var cfg = getConfig();
+  var now = Date.now();
+  if (cfg.opensAt && now < Date.parse(cfg.opensAt)) throw new Error('The games are not open yet');
+  if (cfg.closesAt && now > Date.parse(cfg.closesAt)) throw new Error('The games have closed');
 }
 
 function getPlays(event) {
@@ -100,6 +124,7 @@ function addPlayer(d) {
   if (mobile.replace(/\D/g, '').length < 7) throw new Error('Mobile is required');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error('Email is not valid');
   if (!d.consentAt) throw new Error('Consent is required');
+  assertOpen_();
   var event = clean_(d.event, 120) || DEFAULTS.event;
   var now = new Date().toISOString();
   var id = Utilities.getUuid();
@@ -130,6 +155,7 @@ function addPlay(d) {
   if (game === 'reaction' && score < 120) throw new Error('Reaction average too fast');
   var playerId = clean_(d.playerId, 60);
   if (!playerId) throw new Error('Register first');
+  assertOpen_();
   var now = new Date().toISOString();
   var id = Utilities.getUuid();
   var event = clean_(d.event, 120) || DEFAULTS.event;
