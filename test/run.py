@@ -113,17 +113,21 @@ async def main():
         print("route", start, "->", target, opt, route)
         assert len(route) - 1 == opt and 5 <= opt <= 6, "one route with 4 or 5 countries in between"
         assert "One route" in (await page.text_content("#b-round"))
-        await page.fill("#b-input", "Canada" if start not in ("United States", "Canada", "Mexico") else "Spain")
-        await page.wait_for_timeout(100)
-        await page.screenshot(path=f"{OUT}/07-borders-suggest.png")
-        await page.keyboard.press("Enter"); await page.wait_for_timeout(100)
-        print("msg", await page.text_content("#b-msg"))
+        chips = await page.locator("#b-opts button").all_text_contents()
+        print("options", chips)
+        assert all(c in chips for c in route[1:-1]), "every country in between is offered"
+        assert start not in chips and target not in chips, "ends are not options"
+        assert len(chips) >= len(route) - 2 + 3, "some decoys too"
+        # a wrong tap: a decoy that borders neither end right now
+        wrong = await page.evaluate(f"(()=>{{const r={json.dumps(route)};const chips={json.dumps(chips)};return chips.find(c=>!r.includes(c)&&!BORDERS[r[0]].includes(c)&&!BORDERS[r[r.length-1]].includes(c))||null;}})()")
+        if wrong:
+            await page.locator("#b-opts button", has_text=wrong).first.click(); await page.wait_for_timeout(100)
+            assert "does not border" in (await page.text_content("#b-msg")), await page.text_content("#b-msg")
+        await page.screenshot(path=f"{OUT}/07-borders-options.png")
         order = [route[-2]] + route[1:-2]   # one from the target end, the rest from the start end (one switch)
         for c in order:
-            await page.fill("#b-input", c[:5])
-            await page.wait_for_timeout(80)
-            await page.locator("#b-list li", has_text=c).first.dispatch_event("pointerdown")
-            await page.wait_for_timeout(120)
+            await page.locator("#b-opts button", has_text=c).first.click()
+            await page.wait_for_timeout(150)
             if await page.evaluate("!!document.querySelector('#v-result.on')") or "done" in (await page.text_content("#b-msg")):
                 break
         await page.screenshot(path=f"{OUT}/08-borders-done.png")
