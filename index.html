@@ -125,7 +125,8 @@
   .mlabel{font-family:Poppins,sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#041a21;stroke-width:.35em;stroke-linejoin:round;pointer-events:none}
   /* TV */
   .app.wide{max-width:1800px}
-  .tv{display:flex;flex-direction:column;min-height:100vh;padding:22px 34px 16px;background:radial-gradient(1200px 500px at 20% -10%,rgba(31,230,176,.10),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(7,59,76,.8),transparent 60%)}
+  body.tvmode{background:var(--ink) radial-gradient(1200px 500px at 20% -10%,rgba(31,230,176,.10),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(7,59,76,.8),transparent 60%) fixed}
+  .tv{display:flex;flex-direction:column;min-height:100vh;padding:22px 34px 16px}
   .tv .top{display:flex;align-items:center;gap:22px;margin-bottom:16px}
   .tv .top .ttl{flex:1}
   .tv .top h1{font-size:40px;line-height:1.05;margin-top:6px}
@@ -454,7 +455,7 @@ function show(v){
   document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
   $("topbar").style.display=(v==="tv"||v==="reaction"||v==="count")?"none":"";
   $("nav-lb").style.display=(v==="lb"||v==="admin"||v==="math"||v==="borders")?"none":"";
-  document.getElementById("app").classList.toggle("wide",v==="tv"||v==="admin");
+  document.getElementById("app").classList.toggle("wide",v==="tv"||v==="admin");document.body.classList.toggle("tvmode",v==="tv");
   if(v==="lb")renderLB(); if(v==="hub")renderHub(); if(v==="tv")renderTV(); if(v==="admin")renderAdmin();
   window.scrollTo(0,0);
 }
