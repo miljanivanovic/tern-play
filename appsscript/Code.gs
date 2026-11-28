@@ -5,7 +5,7 @@
  * Page: <web app url>      TV board: <web app url>?v=tv      Leads: the spreadsheet below
  */
 var SPREADSHEET_ID = '1YljerbTEPfulUp8D-vQT5DG2GE63TZTpSHMT1t5xrvY';
-var HTML_FILE_ID = '1H1oS2QFkJA-xH1dpFuAOH6Fvp2VL6u_7';
+var HTML_FILE_ID = '1KFmokthYr-nl92n0fWCj8eZJV7t9cHdW';
 var HTML_FILE_NAME = 'tern-play-page.html';
 var PLAYER_COLS = ['id', 'name', 'mobile', 'email', 'company', 'consentAt', 'createdAt', 'event', 'home', 'cheques'];
 var PLAY_COLS = ['id', 'playerId', 'name', 'company', 'game', 'score', 'event', 'createdAt', 'details'];

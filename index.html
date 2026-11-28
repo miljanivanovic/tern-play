@@ -55,13 +55,13 @@
   .hero{padding:28px 0 18px;text-align:center}
   .hero h1{font-size:40px;line-height:1.1;letter-spacing:-.5px}
   .prize{display:inline-block;margin-top:14px;padding:8px 14px;border-radius:999px;background:rgba(31,230,176,.12);color:var(--mint);font-weight:500;font-size:15px}
-  .card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+  .card{display:flex;align-items:center;gap:14px;padding:14px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-align:left}
   .card .ic{width:48px;height:48px;border-radius:12px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
   .card .tx{flex:1;min-width:0}
   .card .tx b{display:block;font-family:Poppins,sans-serif;font-weight:600;font-size:17px}
   .card .tx small{display:block;color:var(--sub);font-size:13px;margin-top:2px}
   .card .best{font-size:13px;color:var(--mint);margin-top:4px}
-  .card.done,.card.locked{opacity:.6;pointer-events:none} .card.done .ic{background:rgba(255,255,255,.08)}
+  .card.locked{opacity:.6}
   .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
   .tabs button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:14px;color:var(--sub)}
   .tabs button.on{background:var(--teal);color:var(--white)}
@@ -194,7 +194,7 @@
 <div class="app" id="app">
   <header class="bar" id="topbar">
     <svg class="logo" fill="#fff" viewBox="0 0 892.5 279.5"><use href="#tern-logo"/></svg>
-    <button class="link" id="nav-lb" type="button">Leaderboard</button>
+    <span id="nav-lb" style="display:none"></span>
   </header>
 
   <!-- START -->
@@ -213,7 +213,7 @@
   <!-- REGISTER -->
   <section class="view" id="v-register">
     <h2 style="font-size:26px;margin-bottom:4px">Your details</h2>
-    <p class="muted" style="margin:0 0 16px">Takes ten seconds, then you play.</p>
+    <p class="muted" style="margin:0 0 16px">Takes ten seconds, then you play. Been here before? Use the same mobile or email and we'll pick up your scores.</p>
     <form id="reg-form" novalidate>
       <label class="f"><span>Name</span><input class="t" name="name" autocomplete="name" autocapitalize="words" required></label>
       <label class="f"><span>Mobile</span><input class="t" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="050 123 4567" required></label>
@@ -230,24 +230,19 @@
 
   <!-- HUB -->
   <section class="view" id="v-hub">
-    <h2 style="font-size:26px" id="hub-hi">Pick a game</h2>
-    <p class="muted" style="margin:2px 0 6px">One attempt per game. Giving up counts as your attempt.</p>
+    <h2 style="font-size:26px" id="hub-hi">Ready to play</h2>
+    <p class="muted" style="margin:2px 0 6px">A round is all three games in a row. Play as many rounds as you like, your best in each game counts.</p>
     <p class="mint" id="hub-overall" style="margin:0 0 14px;font-size:14px;font-weight:600"></p>
     <div class="stack">
-      <button class="card" type="button" data-game="math"><span class="ic">&#x2795;</span><span class="tx"><b>Quick Math</b><small>30 seconds of mental maths. Most points wins, fastest answers break ties.</small><span class="best" id="best-math"></span></span></button>
-      <button class="card" type="button" data-game="borders"><span class="ic">&#x1F30D;</span><span class="tx"><b>Border Hop</b><small>Two routes, one short, one long. Link the countries through their neighbours from either end, fastest time wins.</small><span class="best" id="best-borders"></span></span></button>
-      <button class="card" type="button" data-game="reaction"><span class="ic">&#x26A1;</span><span class="tx"><b>Reaction Test</b><small>Tap the moment it turns green. Five rounds, fastest average wins.</small><span class="best" id="best-reaction"></span></span></button>
+      <div class="card" data-game="math"><span class="ic">&#x2795;</span><span class="tx"><b>1. Quick Math</b><small>30 seconds of mental maths. Most points wins, fastest answers break ties.</small><span class="best" id="best-math"></span></span></div>
+      <div class="card" data-game="borders"><span class="ic">&#x1F30D;</span><span class="tx"><b>2. Border Hop</b><small>Two routes, one short, one long. Link the countries through their neighbours from either end, fastest time wins.</small><span class="best" id="best-borders"></span></span></div>
+      <div class="card" data-game="reaction"><span class="ic">&#x26A1;</span><span class="tx"><b>3. Reaction Test</b><small>Tap the moment it turns green. Five rounds, fastest average wins.</small><span class="best" id="best-reaction"></span></span></div>
     </div>
-    <div class="center" style="margin-top:auto;padding-top:20px"><button class="link" id="btn-switch" type="button">Not you? Switch player</button></div>
-  </section>
-
-  <!-- LEADERBOARD -->
-  <section class="view" id="v-lb">
-    <h2 style="font-size:26px;margin-bottom:12px">Leaderboard</h2>
-    <div class="tabs" id="lb-tabs"><button type="button" data-g="overall" class="on">Overall</button><button type="button" data-g="math">Math</button><button type="button" data-g="borders">Borders</button><button type="button" data-g="reaction">Reaction</button></div>
-    <p class="muted" id="lb-sub" style="margin:10px 2px 0"></p>
-    <div class="panel" style="margin-top:10px;padding:4px 12px"><table class="lb" id="lb-table"></table><p class="muted center" id="lb-empty" style="padding:14px 0">No scores yet. Be the first.</p></div>
-    <div class="stack" style="margin-top:auto;padding-top:16px"><button class="btn ghost" id="lb-back" type="button">Back to games</button></div>
+    <div class="stack" style="margin-top:auto;padding-top:18px">
+      <button class="btn" id="btn-round" type="button">Start round 1</button>
+      <p class="muted center" style="margin:0">The live leaderboard is on the screen at the Tern stand.</p>
+      <div class="center"><button class="link" id="btn-switch" type="button">Not you? Switch player</button></div>
+    </div>
   </section>
 
   <!-- COUNTDOWN -->
@@ -298,13 +293,13 @@
       <div class="muted" id="res-game"></div>
       <div class="score" id="res-score"></div>
       <div class="lab" id="res-lab"></div>
-      <div class="rank" id="res-rank"></div>
+      <div class="rank" id="res-rank" style="display:none"></div>
       <div class="muted" id="res-best" style="margin-top:10px"></div>
     </div>
     <div id="res-extra" class="panel" style="display:none;font-size:15px"></div>
     <div class="stack" style="margin-top:auto;padding-top:16px">
-      <button class="btn" id="res-hub" type="button">Other games</button>
-      <button class="btn ghost" id="res-lb" type="button">Leaderboard</button>
+      <button class="btn" id="res-next" type="button">Next game</button>
+      <p class="muted center" style="margin:0">See where you stand on the screen at the Tern stand.</p>
     </div>
   </section>
 
@@ -447,21 +442,20 @@ let plays=new Map();        // id -> play doc (current event)
 let players=new Map();      // id -> player doc (admin only)
 let playsSub=null,playsEvent=null,playersSub=null,cfgSub=null;
 let localPlayCounter=0;
-let currentView="start",lbGame="overall",lastGame=null;
+let currentView="start",lastGame=null;
 
 /* ---------- views ---------- */
 function show(v){
   currentView=v;
   document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+v));
   $("topbar").style.display=(v==="tv"||v==="reaction"||v==="count")?"none":"";
-  $("nav-lb").style.display=(v==="lb"||v==="admin"||v==="math"||v==="borders")?"none":"";
   document.getElementById("app").classList.toggle("wide",v==="tv"||v==="admin");document.body.classList.toggle("tvmode",v==="tv");
-  if(v==="lb")renderLB(); if(v==="hub")renderHub(); if(v==="tv")renderTV(); if(v==="admin")renderAdmin();
+  if(v==="hub")renderHub(); if(v==="tv")renderTV(); if(v==="admin")renderAdmin();
   window.scrollTo(0,0);
 }
-function routeFromHash(){const h=(location.hash||"").replace("#","")||(GS?String(window.__MODE||""):"")||(API?location.pathname.replace(/^\/+|\/+$/g,""):"");if(h==="tv")return "tv";if(h==="admin")return "admin";if(h==="leaderboard")return "lb";return null;}
-function go(v){if(v==="tv"||v==="admin"){if(!location.hash.startsWith("#"+v)&&location.pathname.replace(/\//g,"")!==v)location.hash=v;}else if(v==="lb"){if(location.hash!=="#leaderboard")location.hash="leaderboard";}else if(location.hash){history.replaceState(null,"",location.pathname+location.search);}show(v);}
-window.addEventListener("hashchange",()=>{const r=routeFromHash();if(r&&r!==currentView)show(r);else if(!r&&(currentView==="tv"||currentView==="admin"||currentView==="lb"))show(player?"hub":"start");});
+function routeFromHash(){const h=(location.hash||"").replace("#","")||(GS?String(window.__MODE||""):"")||(API?location.pathname.replace(/^\/+|\/+$/g,""):"");if(h==="tv")return "tv";if(h==="admin")return "admin";return null;}
+function go(v){if(v==="tv"||v==="admin"){if(!location.hash.startsWith("#"+v)&&location.pathname.replace(/\//g,"")!==v)location.hash=v;}else if(location.hash){history.replaceState(null,"",location.pathname+location.search);}show(v);}
+window.addEventListener("hashchange",()=>{const r=routeFromHash();if(r&&r!==currentView)show(r);else if(!r&&(currentView==="tv"||currentView==="admin"))show(player?"hub":"start");});
 
 /* ---------- leaderboard maths ---------- */
 function bestByPlayer(game){
@@ -479,33 +473,28 @@ function overallBoard(){
   for(const g of Object.keys(GAMES))for(const [pid,{pts,p}] of gamePoints(g)){const e=per.get(pid)||{playerId:pid,name:p.name,company:p.company,total:0,games:0,parts:{}};e.total+=pts;e.games++;e.parts[g]=pts;per.set(pid,e);}
   return [...per.values()].sort((a,b)=>b.total-a.total||b.games-a.games||a.name.localeCompare(b.name));
 }
-function rankOf(game,playerId){const l=game==="overall"?overallBoard():bestByPlayer(game);const i=l.findIndex(p=>p.playerId===playerId);return i<0?null:{rank:i+1,of:l.length};}
 function myBest(game){if(!player)return null;const l=bestByPlayer(game).find(p=>p.playerId===player.id);return l?l.score:null;}
-const PARTS={math:"M",borders:"B",reaction:"R"};
-function lbTable(game,limit,mine){
-  if(game==="overall"){const rows=overallBoard().slice(0,limit);if(!rows.length)return "";
-    return rows.map((p,i)=>`<tr class="${i===0?"top":""} ${mine&&p.playerId===mine?"me":""}"><td class="r">${i+1}</td><td>${esc(p.name)}<small>${Object.keys(GAMES).map(g=>`${PARTS[g]} ${p.parts[g]??"–"}`).join(" · ")}${p.company?` · ${esc(p.company)}`:""}</small></td><td class="s">${p.total}</td></tr>`).join("");}
-  const rows=bestByPlayer(game).slice(0,limit);
-  if(!rows.length)return "";
-  const sub=(p)=>{const bits=[];if(game==="math"&&typeof p.tie==="number"&&p.tie<99999)bits.push(`${(p.tie/1000).toFixed(1)} s per answer`);if(p.company)bits.push(esc(p.company));return bits.length?`<small>${bits.join(" · ")}</small>`:"";};
-  return rows.map((p,i)=>`<tr class="${i===0?"top":""} ${mine&&p.playerId===mine?"me":""}"><td class="r">${i+1}</td><td>${esc(p.name)}${sub(p)}</td><td class="s">${fmtScore(game,p.score)}</td></tr>`).join("");
-}
 const BOARD_SUB={overall:"Points from your rank in each game, 100 max per game",math:"Highest score, fastest answers break ties",borders:"Fastest time for both routes",reaction:"Fastest average"};
-function renderLB(){
-  document.querySelectorAll("#lb-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.g===lbGame));
-  const html=lbTable(lbGame,10,player&&player.id);
-  $("lb-sub").textContent=BOARD_SUB[lbGame]||"";
-  $("lb-table").innerHTML=html; $("lb-empty").style.display=html?"none":"";
-}
-function playedLocal(){try{return JSON.parse(ls.get("tern-play-played-"+(player&&player.id))||"[]");}catch(e){return [];}}
-function markPlayed(g){if(!player)return;const l=playedLocal();if(!l.includes(g))l.push(g);ls.set("tern-play-played-"+player.id,JSON.stringify(l));}
-function hasPlayed(g){if(!player)return false;if(playedLocal().includes(g))return true;for(const p of plays.values())if(p.playerId===player.id&&p.game===g)return true;return false;}
+const GAME_ORDER=["math","borders","reaction"];
+let round=null;
+const roundKey=()=>"tern-play-round-"+(player&&player.id);
+function loadRound(){try{round=JSON.parse(ls.get(roundKey())||"null");}catch(e){round=null;}if(round&&!(round.step<GAME_ORDER.length))round=null;}
+function saveRound(){if(round)ls.set(roundKey(),JSON.stringify(round));else ls.del(roundKey());}
+function roundsPlayed(){if(!player)return 0;const c={};for(const p of plays.values())if(p.playerId===player.id)c[p.game]=(c[p.game]||0)+1;return Math.min(...GAME_ORDER.map(g=>c[g]||0));}
+function myLast(g){if(!player)return null;let last=null;for(const p of plays.values())if(p.playerId===player.id&&p.game===g&&(!last||p.createdAt>last.createdAt))last=p;return last?last.score:null;}
+function startRound(){if(!gameState().open){go("hub");return;}round={n:roundsPlayed()+1,step:0,scores:{}};saveRound();startGame(GAME_ORDER[0]);}
+function continueRound(){if(!round){startRound();return;}if(!gameState().open){go("hub");return;}startGame(GAME_ORDER[round.step]);}
 function renderHub(){
   if(!player)return;
-  $("hub-hi").textContent=`Hi ${player.name.split(/\s+/)[0]}, pick a game`;
-  for(const g of Object.keys(GAMES)){const b=myBest(g);const played=hasPlayed(g);const card=document.querySelector(`#v-hub .card[data-game="${g}"]`);card.classList.toggle("done",played);
-    $("best-"+g).textContent=played?(b===null?"Played":`Played: ${fmtScore(g,b)}`):"";}
-  const r=rankOf("overall",player.id);$("hub-overall").textContent=r?`Overall rank #${r.rank} of ${r.of}. Play all three to climb.`:"Play all three games to get an overall rank.";
+  loadRound();
+  const n=roundsPlayed();
+  $("hub-hi").textContent=`Hi ${player.name.split(/\s+/)[0]}, ${n?"welcome back":"ready to play"}`;
+  for(const g of GAME_ORDER){const b=myBest(g),l=myLast(g);$("best-"+g).textContent=b===null?"":`Your best: ${fmtScore(g,b)}${l!==null&&l!==b?` · last: ${fmtScore(g,l)}`:""}`;}
+  $("hub-overall").textContent=n?`${n} ${n===1?"round":"rounds"} played. Beat your best to climb the board.`:"";
+  const b=$("btn-round");
+  if(round&&round.step>0&&round.step<GAME_ORDER.length){b.textContent=`Continue round ${round.n}: ${GAMES[GAME_ORDER[round.step]].name}`;}
+  else b.textContent=n?`Start round ${n+1}`:"Start round 1";
+  renderGate();
 }
 const MEDAL=["🥇","🥈","🥉"];
 const GAME_ICON={math:"➕",borders:"🌍",reaction:"⚡"};
@@ -531,7 +520,7 @@ function renderTV(){
   fitTV();
   $("tv-fs").onclick=()=>{try{const el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}}catch(e){}};
 }
-function refreshLive(){if(currentView==="lb")renderLB();if(currentView==="hub")renderHub();if(currentView==="tv")renderTV();if(currentView==="admin")renderAdminTable();}
+function refreshLive(){if(currentView==="hub")renderHub();if(currentView==="tv")renderTV();if(currentView==="admin")renderAdminTable();}
 
 /* ---------- data layer: artifact store or HTTP API ---------- */
 const GS=!!(typeof google!=="undefined"&&google.script&&google.script.run);
@@ -613,7 +602,8 @@ function normMobile(v){let d=String(v||"").replace(/[^\d+]/g,"");if(d.startsWith
 function loadPlayer(){try{const p=JSON.parse(ls.get("tern-play-player")||"null");if(p&&p.id&&p.name)player=p;}catch(e){}}
 $("btn-register").addEventListener("click",()=>go("register"));
 $("seg-home").addEventListener("change",()=>{const v=(document.querySelector("#seg-home input:checked")||{}).value;$("f-cheques").style.display=v==="Rent"?"":"none";});
-$("btn-switch").addEventListener("click",()=>{player=null;ls.del("tern-play-player");go("start");});
+$("btn-switch").addEventListener("click",()=>{player=null;round=null;ls.del("tern-play-player");go("start");});
+$("btn-round").addEventListener("click",()=>{loadRound();if(round&&round.step>0)continueRound();else startRound();});
 $("reg-form").addEventListener("submit",async(ev)=>{
   ev.preventDefault();
   const f=ev.target;const name=f.name.value.trim(),mobile=normMobile(f.mobile.value),email=f.email.value.trim(),company="";
@@ -636,12 +626,7 @@ $("reg-form").addEventListener("submit",async(ev)=>{
 });
 
 /* ---------- navigation ---------- */
-$("nav-lb").addEventListener("click",()=>go("lb"));
-$("lb-back").addEventListener("click",()=>go(player?"hub":"start"));
-$("lb-tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;lbGame=b.dataset.g;renderLB();});
-document.querySelectorAll("#v-hub .card").forEach(c=>c.addEventListener("click",()=>startGame(c.dataset.game)));
-$("res-hub").addEventListener("click",()=>go("hub"));
-$("res-lb").addEventListener("click",()=>{lbGame=lastGame;go("lb");});
+$("res-next").addEventListener("click",()=>{if(round&&round.step<GAME_ORDER.length)continueRound();else go("hub");});
 
 let activeTimers=[];
 function later(fn,ms){const t=setTimeout(fn,ms);activeTimers.push(t);return t;}
@@ -649,7 +634,7 @@ function clearTimers(){activeTimers.forEach(clearTimeout);activeTimers=[];}
 
 function startGame(g){
   if(!player){go("register");return;}
-  if(hasPlayed(g)||!gameState().open){go("hub");return;}
+  if(!gameState().open){go("hub");return;}
   clearTimers();lastGame=g;show("count");
   let n=3;$("count-n").textContent=n;$("count-l").textContent=GAMES[g].name;
   const tick=()=>{n--;if(n>0){$("count-n").textContent=n;later(tick,800);}else{$("count-n").textContent="Go";later(()=>{if(g==="math")runMath();else if(g==="borders")runBorders();else runReaction();},500);}};
@@ -660,7 +645,7 @@ async function finish(g,score,details,extraHtml,extraFields){
   clearTimers();
   const now=new Date().toISOString();
   const doc={playerId:player.id,name:displayName(player.name),company:player.company||"",game:g,score,event:cfg.event,createdAt:now,details:details||{},...(extraFields||{})};
-  markPlayed(g);
+  if(round){doc.details=Object.assign({},doc.details,{round:round.n});}
   let id="local-"+(++localPlayCounter);
   try{id=await store.addPlay(doc);}catch(e){console.warn("save play",e);}
   plays.set(id,{id,...doc});
@@ -668,8 +653,11 @@ async function finish(g,score,details,extraHtml,extraFields){
   $("res-score").textContent=fmtScore(g,score);
   $("res-lab").textContent=g==="reaction"?"average reaction time":g==="borders"?(score===0?"no time recorded":"total time, penalties included"):(details&&details.correct?`points · ${details.correct} correct · ${(details.avgMs/1000).toFixed(1)} s per answer`:"points");
   if(g==="borders"&&score===0)$("res-score").textContent="–";
-  const r=rankOf(g,player.id);$("res-rank").innerHTML=r?`Rank <b>#${r.rank}</b> of ${r.of}`:"";
   const b=myBest(g);$("res-best").textContent=b!==null?`Your best: ${fmtScore(g,b)}`:"";
+  if(round&&GAME_ORDER[round.step]===g){round.scores[g]=score;round.step++;saveRound();}
+  const nextG=round&&round.step<GAME_ORDER.length?GAME_ORDER[round.step]:null;
+  $("res-next").textContent=nextG?`Next: ${GAMES[nextG].name}`:(round?`Finish round ${round.n}`:"Back to games");
+  if(!nextG&&round){const sc=round.scores;$("res-best").textContent=`Round ${round.n} done: Math ${sc.math??"–"} · Borders ${sc.borders?fmtTime(sc.borders):"–"} · Reaction ${sc.reaction?sc.reaction+" ms":"–"}`;round=null;saveRound();}
   const ex=$("res-extra");if(extraHtml){ex.innerHTML=extraHtml;ex.style.display="";}else{ex.style.display="none";}
   show("result");
 }
@@ -848,8 +836,8 @@ $("set-save").addEventListener("click",async()=>{
 
 /* ---------- stand mode: hand the device to the next player after a quiet spell ---------- */
 let idleTimer=null;
-function idleReset(){clearTimeout(idleTimer);if(!player)return;if(!["hub","result","lb"].includes(currentView))return;
-  idleTimer=setTimeout(()=>{if(player&&["hub","result","lb"].includes(currentView)){player=null;ls.del("tern-play-player");go("start");}},180000);}
+function idleReset(){clearTimeout(idleTimer);if(GS||API)return;if(!player)return;if(!["hub","result"].includes(currentView))return;
+  idleTimer=setTimeout(()=>{if(player&&["hub","result"].includes(currentView)){player=null;round=null;ls.del("tern-play-player");go("start");}},180000);}
 ["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,idleReset,{passive:true}));
 const _show=show;show=function(v){_show(v);idleReset();};
 

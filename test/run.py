@@ -64,8 +64,12 @@ async def main():
         pl = await page.evaluate("window.__sheet ? window.__sheet.players[0] : [...window.__mockStore.values()][0].data")
         assert pl["home"] == "Rent" and pl["cheques"] == "4", pl
 
-        # QUICK MATH: answer 8 questions then give up (counts as the one attempt)
-        await page.click("button.card[data-game=math]")
+        assert await page.locator("#v-lb").count() == 0 and await page.locator("#nav-lb").is_hidden(), "no leaderboard for players"
+        assert "Start round 1" in (await page.text_content("#btn-round"))
+        assert await page.locator("button.card").count() == 0, "cards are not clickable"
+
+        # QUICK MATH (step 1 of the round): answer 8 questions then give up
+        await page.click("#btn-round")
         await page.wait_for_timeout(900)
         await page.screenshot(path=f"{OUT}/04-countdown.png")
         await page.wait_for_selector("#v-math.on", timeout=6000)
@@ -90,21 +94,17 @@ async def main():
         await page.click("#m-giveup")
         await page.wait_for_selector("#v-result.on", timeout=5000)
         await page.screenshot(path=f"{OUT}/06-result-math.png")
-        rank = await page.text_content("#res-rank")
-        assert "#1" in rank, rank
+        assert await page.locator("#res-rank").is_hidden(), "no rank for players"
+        assert "Next: Border Hop" in (await page.text_content("#res-next"))
         assert "s per answer" in (await page.text_content("#res-lab"))
-        assert await page.locator("#res-again").count() == 0
         plays = await page.evaluate("window.__sheet ? window.__sheet.plays : [...window.__mockStore.entries()].filter(([k])=>k.startsWith('plays/')).map(([k,v])=>v.data)")
         assert plays[0]["game"] == "math" and plays[0]["score"] == score, plays
         assert isinstance(plays[0].get("tie"), (int, float)), plays[0]
-        # one attempt: card disabled
-        await page.click("#res-hub"); await page.wait_for_timeout(200)
-        assert "done" in (await page.get_attribute("button.card[data-game=math]", "class"))
-        assert "Played" in (await page.text_content("#best-math"))
-        await page.screenshot(path=f"{OUT}/03b-hub-after-math.png")
+        det = plays[0]["details"]; det = json.loads(det) if isinstance(det, str) else det
+        assert det.get("round") == 1, det
 
-        # BORDER HOP
-        await page.click("button.card[data-game=borders]")
+        # BORDER HOP (step 2) straight from the result screen
+        await page.click("#res-next")
         await page.wait_for_selector("#v-borders.on", timeout=6000); await page.wait_for_timeout(150)
         for rnd in range(2):
             start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
@@ -141,8 +141,10 @@ async def main():
         assert ":" in bscore
         assert await page.locator("#res-map-0 path").count() > 100 and await page.locator("#res-map-1 path").count() > 100
 
-        # REACTION
-        await page.click("#res-hub"); await page.click("button.card[data-game=reaction]")
+        assert "Next: Reaction Test" in (await page.text_content("#res-next"))
+
+        # REACTION (step 3)
+        await page.click("#res-next")
         await page.wait_for_selector("#v-reaction.on", timeout=6000); await page.wait_for_timeout(150)
         # tap early once
         await page.dispatch_event("#r-area", "pointerdown"); await page.wait_for_timeout(100)
@@ -158,17 +160,34 @@ async def main():
         await page.screenshot(path=f"{OUT}/12-result-reaction.png")
         rs = await page.text_content("#res-score"); print("reaction", rs)
         assert "ms" in rs
+        assert "Finish round 1" in (await page.text_content("#res-next"))
+        assert "Round 1 done" in (await page.text_content("#res-best")), await page.text_content("#res-best")
 
-        # LEADERBOARD
-        await page.click("#res-lb"); await page.wait_for_timeout(200)
-        await page.screenshot(path=f"{OUT}/13-leaderboard.png")
-        assert await page.is_visible("#v-lb")
-        await page.click("#lb-tabs button[data-g=overall]"); await page.wait_for_timeout(100)
-        await page.screenshot(path=f"{OUT}/13-leaderboard.png")
-        assert "Miljan I." in (await page.text_content("#lb-table")) and "M 100" in (await page.text_content("#lb-table"))
-        await page.click("#lb-tabs button[data-g=borders]"); await page.wait_for_timeout(100)
-        await page.screenshot(path=f"{OUT}/13b-leaderboard-borders.png")
-        assert ":" in (await page.text_content("#lb-table"))
+        # back on the hub: round 2 offered, bests shown
+        await page.click("#res-next"); await page.wait_for_timeout(200)
+        assert await page.is_visible("#v-hub")
+        assert "Start round 2" in (await page.text_content("#btn-round"))
+        assert "1 round played" in (await page.text_content("#hub-overall"))
+        assert "Your best" in (await page.text_content("#best-math")) and ":" in (await page.text_content("#best-borders"))
+        assert "welcome back" in (await page.text_content("#hub-hi"))
+        await page.screenshot(path=f"{OUT}/13-hub-round2.png")
+
+        # round 2: give up math at once, then come back later -> continue where they left off
+        await page.click("#btn-round")
+        await page.wait_for_selector("#v-math.on", timeout=6000); await page.wait_for_timeout(100)
+        await page.click("#m-giveup"); await page.wait_for_timeout(100); await page.click("#m-giveup")
+        await page.wait_for_selector("#v-result.on", timeout=5000)
+        assert "Next: Border Hop" in (await page.text_content("#res-next"))
+        await page.goto(f"http://127.0.0.1:{PORT}/index.html"); await page.wait_for_timeout(400)
+        assert await page.is_visible("#v-hub"), "returning player lands on the hub"
+        assert "Continue round 2: Border Hop" in (await page.text_content("#btn-round")), await page.text_content("#btn-round")
+        assert "Your best: " + str(score) in (await page.text_content("#best-math")), await page.text_content("#best-math")
+        await page.screenshot(path=f"{OUT}/13b-hub-continue.png")
+        await page.click("#btn-round")
+        await page.wait_for_selector("#v-borders.on", timeout=6000)
+        await page.goto("about:blank"); await page.goto(f"http://127.0.0.1:{PORT}/index.html#leaderboard"); await page.wait_for_timeout(400)
+        assert await page.is_visible("#v-hub") and await page.locator("#v-lb").count() == 0, "old leaderboard link just lands on the hub"
+        assert "Continue round 2: Border Hop" in (await page.text_content("#btn-round"))
 
         # TV with data
         await page.goto(f"http://127.0.0.1:{PORT}/index.html#tv"); await page.wait_for_timeout(400)
