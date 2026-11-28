@@ -1,6 +1,8 @@
 // In-memory mock of the artifact runtime: window.claude.use("db"|"downloads"|"user")
 (() => {
-  const store = new Map(); // path -> {data, version}
+  // path -> {data, version}; survives a reload (sessionStorage) so "come back later" flows can be tested
+  const store = new Map((() => { try { return JSON.parse(sessionStorage.getItem("__mockDb") || "[]"); } catch (e) { return []; } })());
+  const persist = () => { try { sessionStorage.setItem("__mockDb", JSON.stringify([...store.entries()])); } catch (e) {} };
   const listeners = []; // {kind:'doc'|'query', path, filters, cb}
   const clone = (o) => JSON.parse(JSON.stringify(o));
   let seq = 0;
@@ -29,9 +31,9 @@
   const docRef = (path) => ({
     id: path.split("/").pop(), path,
     get: async () => docSnap(path),
-    set: async (data) => { store.set(path, { data: clone(data), version: (store.get(path)?.version || 0) + 1 }); setTimeout(notify, 0); },
+    set: async (data) => { store.set(path, { data: clone(data), version: (store.get(path)?.version || 0) + 1 }); persist(); setTimeout(notify, 0); },
     update: async (data) => { const e = store.get(path); if (!e) throw { code: "invalid_argument" }; Object.assign(e.data, clone(data)); e.version++; setTimeout(notify, 0); },
-    delete: async () => { store.delete(path); setTimeout(notify, 0); },
+    delete: async () => { store.delete(path); persist(); setTimeout(notify, 0); },
     onSnapshot: (cb) => { const l = { kind: "doc", path, cb }; listeners.push(l); setTimeout(() => cb(docSnap(path)), 0); return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); }; },
     collection: (sub) => collRef(path + "/" + sub),
   });
