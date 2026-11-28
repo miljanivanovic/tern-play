@@ -124,30 +124,53 @@
   .mdot.s-chain{fill:#19b58c} .mdot.s-start{fill:#1FE6B0} .mdot.s-target{fill:#F6B948} .mdot.s-wrong{fill:#b23b40}
   .mlabel{font-family:Poppins,sans-serif;font-weight:600;fill:#fff;paint-order:stroke;stroke:#041a21;stroke-width:.35em;stroke-linejoin:round;pointer-events:none}
   /* TV */
-  .tv{display:flex;flex-direction:column;min-height:100dvh;padding:24px 36px 20px}
-  .tv .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-  .tv .prize{font-size:21px;padding:11px 20px}
+  .app.wide{max-width:1800px}
+  .tv{display:flex;flex-direction:column;min-height:100vh;padding:22px 34px 16px;background:radial-gradient(1200px 500px at 20% -10%,rgba(31,230,176,.10),transparent 60%),radial-gradient(900px 500px at 100% 100%,rgba(7,59,76,.8),transparent 60%)}
+  .tv .top{display:flex;align-items:center;gap:22px;margin-bottom:16px}
+  .tv .top .ttl{flex:1}
+  .tv .top h1{font-size:40px;line-height:1.05;margin-top:6px}
+  .tv .top .live{display:inline-flex;align-items:center;gap:8px;color:var(--sub);font-size:15px;margin-top:6px}
+  .tv .top .live i{width:10px;height:10px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 0 rgba(31,230,176,.6);animation:pulse 1.6s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,230,176,.55)}70%{box-shadow:0 0 0 10px rgba(31,230,176,0)}100%{box-shadow:0 0 0 0 rgba(31,230,176,0)}}
+  .tv .prizebox{display:flex;align-items:center;gap:16px;background:rgba(31,230,176,.10);border:1px solid rgba(31,230,176,.35);border-radius:18px;padding:12px 18px;max-width:560px}
+  .tv .prizebox .big{font-family:Poppins,sans-serif;font-weight:700;font-size:30px;color:var(--mint);line-height:1}
+  .tv .prizebox .sm{font-size:15px;color:var(--sub);margin-top:4px}
+  .tv .qr{display:flex;align-items:center;gap:12px}
+  .tv .qr svg{width:108px;height:108px;border-radius:10px}
+  .tv .qr .lbl{font-family:Poppins,sans-serif;font-weight:600;font-size:16px;line-height:1.2;color:var(--white)}
+  .tv .qr .lbl small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--sub);margin-top:4px}
   .tv .games{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-  .tv .col{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px 16px 10px}
-  .tv .col h2{font-size:25px;line-height:1.1}
-  .tv .col .muted{font-size:14px;margin:2px 0 10px}
+  .tv .col{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px 8px}
+  .tv .col .ch{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .tv .col .ch .ic{width:42px;height:42px;border-radius:12px;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+  .tv .col h2{font-size:24px;line-height:1.1}
+  .tv .col .muted{font-size:13px}
   .tv .rowx{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);font-size:21px;font-family:Poppins,sans-serif;font-weight:600;margin-bottom:6px}
-  .tv .rowx .rk{width:30px;color:var(--muted);font-size:18px;flex:none}
-  .tv .rowx.top .rk{color:var(--gold)} .tv .rowx.top{border-color:rgba(246,185,72,.55)}
+  .tv .rowx .rk{width:34px;color:var(--muted);font-size:18px;flex:none;text-align:center}
+  .tv .rowx.r1 .rk,.tv .rowx.r2 .rk,.tv .rowx.r3 .rk{font-size:22px}
+  .tv .rowx.r1{border-color:rgba(246,185,72,.6);background:rgba(246,185,72,.08)}
   .tv .rowx .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tv .rowx .nm small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--sub)}
   .tv .rowx .sc{color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .tv .empty{color:var(--muted);font-size:17px;padding:8px 0 12px}
-  .tv .overall{margin-top:16px;background:var(--panel);border:1px solid rgba(31,230,176,.45);border-radius:18px;padding:14px 16px 10px;flex:1}
-  .tv .overall .head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
-  .tv .overall h2{font-size:30px} .tv .overall .head .muted{font-size:15px}
-  .tv .overall .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-  .tv .overall .rowx{font-size:24px;padding:9px 14px}
-  .tv .overall .rowx .rk{width:34px;font-size:20px}
-  .tv .foot{margin-top:12px;color:var(--sub);font-size:16px;text-align:center}
+  .tv .empty{color:var(--muted);font-size:16px;padding:10px 0 14px}
+  .tv .overall{margin-top:16px;background:var(--panel);border:1px solid rgba(31,230,176,.45);border-radius:20px;padding:16px 18px 10px;flex:1}
+  .tv .overall .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:16px}
+  .tv .overall h2{font-size:32px}
+  .tv .overall .head .muted{font-size:14px;text-align:right}
+  .tv .leader{display:flex;align-items:center;gap:18px;padding:14px 18px;border-radius:16px;background:linear-gradient(90deg,rgba(246,185,72,.16),rgba(246,185,72,.03));border:1px solid rgba(246,185,72,.55);margin-bottom:12px}
+  .tv .leader .crown{font-size:40px}
+  .tv .leader .who{flex:1;min-width:0}
+  .tv .leader .who b{display:block;font-family:Poppins,sans-serif;font-size:34px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tv .leader .who span{color:var(--sub);font-size:15px}
+  .tv .leader .pts{font-family:Poppins,sans-serif;font-weight:700;font-size:44px;color:var(--gold);line-height:1}
+  .tv .leader .pts small{display:block;font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--sub);text-align:right}
+  .tv .overall .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+  .tv .overall .rowx{font-size:23px;padding:7px 14px}
+  .tv .foot{margin-top:8px;color:var(--muted);font-size:13px;text-align:center}
   .tv .fs{position:fixed;right:14px;top:14px;opacity:.3;font-size:13px;padding:7px 11px;border-radius:10px;border:1px solid var(--line);color:var(--white)}
   .tv .fs:hover{opacity:1}
-  @media (max-width:1000px){.tv .games{grid-template-columns:1fr}.tv .overall .grid{grid-template-columns:1fr}.tv{padding:18px}}
+  @media (min-width:1500px){.tv .rowx{font-size:24px}.tv .overall .rowx{font-size:26px}.tv .col h2{font-size:27px}}
+  @media (max-width:1000px){.tv .games{grid-template-columns:1fr}.tv .overall .grid{grid-template-columns:1fr}.tv{padding:18px}.tv .top{flex-wrap:wrap}}
   /* admin */
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
   .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
@@ -483,19 +506,28 @@ function renderHub(){
     $("best-"+g).textContent=played?(b===null?"Played":`Played: ${fmtScore(g,b)}`):"";}
   const r=rankOf("overall",player.id);$("hub-overall").textContent=r?`Overall rank #${r.rank} of ${r.of}. Play all three to climb.`:"Play all three games to get an overall rank.";
 }
+const MEDAL=["🥇","🥈","🥉"];
+const GAME_ICON={math:"➕",borders:"🌍",reaction:"⚡"};
+const QR_SVG='<svg viewBox="0 0 49 49" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="49" height="49" fill="#fff"/><path d="M2 2h7v1h-7zM11 2h1v1h-1zM14 2h3v1h-3zM18 2h4v1h-4zM23 2h1v1h-1zM27 2h1v1h-1zM32 2h1v1h-1zM38 2h1v1h-1zM40 2h7v1h-7zM2 3h1v1h-1zM8 3h1v1h-1zM13 3h1v1h-1zM16 3h2v1h-2zM19 3h1v1h-1zM22 3h1v1h-1zM25 3h4v1h-4zM33 3h1v1h-1zM35 3h1v1h-1zM37 3h1v1h-1zM40 3h1v1h-1zM46 3h1v1h-1zM2 4h1v1h-1zM4 4h3v1h-3zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM16 4h2v1h-2zM19 4h1v1h-1zM25 4h1v1h-1zM29 4h1v1h-1zM35 4h1v1h-1zM37 4h1v1h-1zM40 4h1v1h-1zM42 4h3v1h-3zM46 4h1v1h-1zM2 5h1v1h-1zM4 5h3v1h-3zM8 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM15 5h2v1h-2zM19 5h2v1h-2zM22 5h1v1h-1zM24 5h2v1h-2zM27 5h2v1h-2zM33 5h1v1h-1zM35 5h1v1h-1zM37 5h2v1h-2zM40 5h1v1h-1zM42 5h3v1h-3zM46 5h1v1h-1zM2 6h1v1h-1zM4 6h3v1h-3zM8 6h1v1h-1zM10 6h1v1h-1zM13 6h2v1h-2zM17 6h1v1h-1zM19 6h8v1h-8zM32 6h1v1h-1zM36 6h3v1h-3zM40 6h1v1h-1zM42 6h3v1h-3zM46 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h2v1h-2zM13 7h4v1h-4zM18 7h2v1h-2zM22 7h1v1h-1zM26 7h1v1h-1zM30 7h2v1h-2zM34 7h2v1h-2zM40 7h1v1h-1zM46 7h1v1h-1zM2 8h7v1h-7zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM30 8h1v1h-1zM32 8h1v1h-1zM34 8h1v1h-1zM36 8h1v1h-1zM38 8h1v1h-1zM40 8h7v1h-7zM10 9h2v1h-2zM14 9h1v1h-1zM17 9h1v1h-1zM21 9h2v1h-2zM26 9h8v1h-8zM35 9h1v1h-1zM37 9h1v1h-1zM2 10h1v1h-1zM4 10h5v1h-5zM11 10h1v1h-1zM13 10h1v1h-1zM16 10h4v1h-4zM22 10h5v1h-5zM31 10h1v1h-1zM33 10h1v1h-1zM36 10h1v1h-1zM38 10h1v1h-1zM40 10h5v1h-5zM2 11h1v1h-1zM7 11h1v1h-1zM9 11h2v1h-2zM12 11h1v1h-1zM15 11h2v1h-2zM20 11h1v1h-1zM23 11h5v1h-5zM30 11h3v1h-3zM37 11h2v1h-2zM42 11h1v1h-1zM44 11h3v1h-3zM2 12h1v1h-1zM4 12h2v1h-2zM7 12h2v1h-2zM11 12h1v1h-1zM13 12h2v1h-2zM16 12h1v1h-1zM18 12h1v1h-1zM20 12h2v1h-2zM24 12h1v1h-1zM26 12h1v1h-1zM28 12h1v1h-1zM31 12h1v1h-1zM33 12h1v1h-1zM35 12h2v1h-2zM38 12h4v1h-4zM43 12h1v1h-1zM45 12h1v1h-1zM2 13h3v1h-3zM7 13h1v1h-1zM10 13h1v1h-1zM14 13h1v1h-1zM16 13h4v1h-4zM25 13h3v1h-3zM29 13h3v1h-3zM34 13h2v1h-2zM38 13h1v1h-1zM42 13h1v1h-1zM44 13h1v1h-1zM2 14h1v1h-1zM6 14h3v1h-3zM10 14h1v1h-1zM14 14h1v1h-1zM16 14h6v1h-6zM26 14h3v1h-3zM32 14h2v1h-2zM36 14h1v1h-1zM39 14h1v1h-1zM46 14h1v1h-1zM2 15h2v1h-2zM5 15h1v1h-1zM9 15h1v1h-1zM12 15h2v1h-2zM19 15h1v1h-1zM24 15h1v1h-1zM27 15h1v1h-1zM32 15h3v1h-3zM37 15h3v1h-3zM41 15h1v1h-1zM46 15h1v1h-1zM3 16h2v1h-2zM6 16h4v1h-4zM11 16h1v1h-1zM19 16h1v1h-1zM23 16h4v1h-4zM33 16h1v1h-1zM35 16h4v1h-4zM41 16h1v1h-1zM43 16h2v1h-2zM2 17h1v1h-1zM4 17h2v1h-2zM15 17h3v1h-3zM19 17h1v1h-1zM21 17h1v1h-1zM24 17h3v1h-3zM30 17h2v1h-2zM33 17h3v1h-3zM41 17h4v1h-4zM46 17h1v1h-1zM2 18h1v1h-1zM4 18h2v1h-2zM8 18h1v1h-1zM10 18h2v1h-2zM15 18h3v1h-3zM20 18h2v1h-2zM23 18h1v1h-1zM26 18h3v1h-3zM33 18h1v1h-1zM37 18h1v1h-1zM39 18h1v1h-1zM43 18h1v1h-1zM2 19h6v1h-6zM13 19h7v1h-7zM21 19h2v1h-2zM24 19h1v1h-1zM30 19h3v1h-3zM37 19h3v1h-3zM41 19h1v1h-1zM43 19h1v1h-1zM45 19h2v1h-2zM2 20h1v1h-1zM8 20h2v1h-2zM11 20h1v1h-1zM15 20h1v1h-1zM17 20h4v1h-4zM22 20h1v1h-1zM25 20h5v1h-5zM37 20h1v1h-1zM39 20h7v1h-7zM3 21h3v1h-3zM7 21h1v1h-1zM13 21h2v1h-2zM16 21h3v1h-3zM20 21h2v1h-2zM23 21h1v1h-1zM25 21h1v1h-1zM27 21h4v1h-4zM32 21h2v1h-2zM36 21h2v1h-2zM41 21h1v1h-1zM43 21h4v1h-4zM4 22h1v1h-1zM6 22h5v1h-5zM12 22h2v1h-2zM18 22h3v1h-3zM22 22h5v1h-5zM28 22h2v1h-2zM31 22h3v1h-3zM38 22h5v1h-5zM45 22h2v1h-2zM6 23h1v1h-1zM10 23h2v1h-2zM14 23h2v1h-2zM20 23h3v1h-3zM26 23h3v1h-3zM31 23h2v1h-2zM35 23h1v1h-1zM37 23h2v1h-2zM42 23h5v1h-5zM2 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM10 24h3v1h-3zM14 24h4v1h-4zM20 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM26 24h1v1h-1zM29 24h1v1h-1zM36 24h3v1h-3zM40 24h1v1h-1zM42 24h1v1h-1zM44 24h2v1h-2zM3 25h4v1h-4zM10 25h2v1h-2zM13 25h2v1h-2zM18 25h3v1h-3zM22 25h1v1h-1zM26 25h2v1h-2zM29 25h7v1h-7zM38 25h1v1h-1zM42 25h5v1h-5zM3 26h9v1h-9zM14 26h2v1h-2zM17 26h2v1h-2zM20 26h1v1h-1zM22 26h6v1h-6zM31 26h1v1h-1zM36 26h8v1h-8zM45 26h2v1h-2zM2 27h1v1h-1zM4 27h2v1h-2zM10 27h1v1h-1zM14 27h1v1h-1zM17 27h1v1h-1zM19 27h6v1h-6zM30 27h4v1h-4zM39 27h1v1h-1zM43 27h1v1h-1zM46 27h1v1h-1zM2 28h1v1h-1zM5 28h7v1h-7zM14 28h3v1h-3zM19 28h2v1h-2zM22 28h2v1h-2zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM36 28h2v1h-2zM39 28h1v1h-1zM42 28h2v1h-2zM45 28h1v1h-1zM2 29h1v1h-1zM4 29h1v1h-1zM13 29h1v1h-1zM16 29h1v1h-1zM18 29h2v1h-2zM22 29h2v1h-2zM25 29h3v1h-3zM29 29h3v1h-3zM33 29h1v1h-1zM35 29h1v1h-1zM40 29h1v1h-1zM42 29h3v1h-3zM2 30h1v1h-1zM4 30h1v1h-1zM8 30h2v1h-2zM12 30h1v1h-1zM14 30h3v1h-3zM18 30h2v1h-2zM21 30h1v1h-1zM25 30h1v1h-1zM28 30h1v1h-1zM31 30h1v1h-1zM33 30h1v1h-1zM35 30h2v1h-2zM38 30h1v1h-1zM40 30h1v1h-1zM42 30h2v1h-2zM2 31h1v1h-1zM5 31h1v1h-1zM9 31h1v1h-1zM12 31h6v1h-6zM19 31h1v1h-1zM22 31h2v1h-2zM26 31h2v1h-2zM29 31h1v1h-1zM31 31h4v1h-4zM37 31h2v1h-2zM40 31h1v1h-1zM43 31h3v1h-3zM3 32h1v1h-1zM5 32h4v1h-4zM10 32h2v1h-2zM14 32h2v1h-2zM21 32h1v1h-1zM23 32h1v1h-1zM26 32h1v1h-1zM28 32h3v1h-3zM33 32h1v1h-1zM36 32h2v1h-2zM41 32h1v1h-1zM43 32h1v1h-1zM45 32h1v1h-1zM2 33h2v1h-2zM5 33h1v1h-1zM9 33h3v1h-3zM13 33h2v1h-2zM16 33h2v1h-2zM21 33h2v1h-2zM25 33h1v1h-1zM30 33h8v1h-8zM40 33h2v1h-2zM43 33h3v1h-3zM4 34h1v1h-1zM6 34h9v1h-9zM17 34h1v1h-1zM19 34h1v1h-1zM21 34h1v1h-1zM28 34h2v1h-2zM31 34h1v1h-1zM33 34h1v1h-1zM35 34h2v1h-2zM38 34h1v1h-1zM40 34h1v1h-1zM42 34h2v1h-2zM45 34h1v1h-1zM4 35h1v1h-1zM6 35h1v1h-1zM11 35h2v1h-2zM14 35h2v1h-2zM17 35h1v1h-1zM19 35h1v1h-1zM21 35h1v1h-1zM25 35h1v1h-1zM27 35h1v1h-1zM31 35h3v1h-3zM37 35h1v1h-1zM39 35h3v1h-3zM6 36h1v1h-1zM8 36h2v1h-2zM11 36h2v1h-2zM14 36h5v1h-5zM20 36h1v1h-1zM22 36h2v1h-2zM25 36h1v1h-1zM27 36h1v1h-1zM29 36h1v1h-1zM34 36h2v1h-2zM38 36h2v1h-2zM41 36h2v1h-2zM45 36h1v1h-1zM3 37h4v1h-4zM9 37h1v1h-1zM11 37h1v1h-1zM13 37h1v1h-1zM15 37h5v1h-5zM25 37h2v1h-2zM30 37h1v1h-1zM32 37h4v1h-4zM37 37h2v1h-2zM40 37h6v1h-6zM2 38h1v1h-1zM5 38h2v1h-2zM8 38h1v1h-1zM10 38h1v1h-1zM12 38h1v1h-1zM14 38h3v1h-3zM18 38h1v1h-1zM21 38h7v1h-7zM29 38h1v1h-1zM38 38h5v1h-5zM44 38h2v1h-2zM10 39h2v1h-2zM14 39h2v1h-2zM17 39h1v1h-1zM21 39h2v1h-2zM26 39h1v1h-1zM29 39h1v1h-1zM31 39h2v1h-2zM34 39h1v1h-1zM37 39h2v1h-2zM42 39h3v1h-3zM46 39h1v1h-1zM2 40h7v1h-7zM11 40h1v1h-1zM13 40h3v1h-3zM17 40h2v1h-2zM20 40h3v1h-3zM24 40h1v1h-1zM26 40h2v1h-2zM31 40h2v1h-2zM35 40h4v1h-4zM40 40h1v1h-1zM42 40h1v1h-1zM44 40h2v1h-2zM2 41h1v1h-1zM8 41h1v1h-1zM10 41h2v1h-2zM14 41h3v1h-3zM19 41h4v1h-4zM26 41h5v1h-5zM34 41h2v1h-2zM37 41h2v1h-2zM42 41h3v1h-3zM46 41h1v1h-1zM2 42h1v1h-1zM4 42h3v1h-3zM8 42h1v1h-1zM10 42h1v1h-1zM13 42h1v1h-1zM15 42h5v1h-5zM22 42h5v1h-5zM28 42h1v1h-1zM32 42h2v1h-2zM35 42h9v1h-9zM2 43h1v1h-1zM4 43h3v1h-3zM8 43h1v1h-1zM10 43h2v1h-2zM14 43h3v1h-3zM19 43h3v1h-3zM23 43h1v1h-1zM26 43h2v1h-2zM30 43h3v1h-3zM39 43h1v1h-1zM44 43h3v1h-3zM2 44h1v1h-1zM4 44h3v1h-3zM8 44h1v1h-1zM10 44h1v1h-1zM12 44h1v1h-1zM16 44h1v1h-1zM18 44h2v1h-2zM21 44h2v1h-2zM25 44h2v1h-2zM28 44h1v1h-1zM30 44h1v1h-1zM32 44h2v1h-2zM35 44h6v1h-6zM43 44h1v1h-1zM45 44h1v1h-1zM2 45h1v1h-1zM8 45h1v1h-1zM12 45h1v1h-1zM14 45h1v1h-1zM16 45h1v1h-1zM18 45h3v1h-3zM22 45h1v1h-1zM24 45h1v1h-1zM26 45h2v1h-2zM30 45h8v1h-8zM39 45h1v1h-1zM41 45h1v1h-1zM44 45h1v1h-1zM2 46h7v1h-7zM10 46h3v1h-3zM14 46h1v1h-1zM17 46h2v1h-2zM21 46h1v1h-1zM24 46h5v1h-5zM31 46h3v1h-3zM35 46h1v1h-1zM41 46h2v1h-2zM45 46h1v1h-1z" fill="#06222B"/></svg>';
 function tvRows(g,limit){
   const rows=g==="overall"?overallBoard().slice(0,limit):bestByPlayer(g).slice(0,limit);
-  return rows.map((p,i)=>`<div class="rowx ${i===0?"top":""}"><span class="rk">${i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${PARTS[x]} ${p.parts[x]??"–"}`).join(" · ")+(p.company?` · ${esc(p.company)}`:""):[g==="math"&&typeof p.tie==="number"&&p.tie<99999?`${(p.tie/1000).toFixed(1)} s per answer`:"",esc(p.company||"")].filter(Boolean).join(" · ")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`);
+  return rows.map((p,i)=>`<div class="rowx r${i+1}"><span class="rk">${i<3?MEDAL[i]:i+1}</span><span class="nm">${esc(p.name)}<small>${g==="overall"?Object.keys(GAMES).map(x=>`${GAMES[x].name} ${p.parts[x]??"–"}`).join(" · "):[g==="math"&&typeof p.tie==="number"&&p.tie<99999?`${(p.tie/1000).toFixed(1)} s per answer`:"",g==="math"&&p.correct?`${p.correct} correct`:""].filter(Boolean).join(" · ")}</small></span><span class="sc">${g==="overall"?p.total:fmtScore(g,p.score)}</span></div>`);
 }
+function fitTV(){const tv=$("tv");if(!tv)return;tv.style.zoom="1";const avail=window.innerHeight-4;const need=tv.scrollHeight;if(need>avail){tv.style.zoom=String(Math.max(0.55,avail/need));}}
+window.addEventListener("resize",()=>{if(currentView==="tv")fitTV();});
 function renderTV(){
-  const games=Object.keys(GAMES).map(g=>{const r=tvRows(g,5);return `<div class="col"><h2>${GAMES[g].name}</h2><div class="muted">${BOARD_SUB[g]}</div>${r.length?r.join(""):`<div class="empty">No scores yet</div>`}</div>`;}).join("");
-  const ov=tvRows("overall",10);const half=Math.ceil(ov.length/2);
-  const ovRows=ov.length?`<div class="grid"><div>${ov.slice(0,half).join("")}</div><div>${ov.slice(half).join("")}</div></div>`:`<div class="empty">No scores yet. Play all three games to get on this board.</div>`;
+  const games=Object.keys(GAMES).map(g=>{const r=tvRows(g,5);return `<div class="col"><div class="ch"><span class="ic">${GAME_ICON[g]}</span><div><h2>${GAMES[g].name}</h2><div class="muted">${BOARD_SUB[g]}</div></div></div>${r.length?r.join(""):`<div class="empty">No scores yet. Be the first.</div>`}</div>`;}).join("");
+  const ov=overallBoard();const top=ov[0];const rest=tvRows("overall",9).slice(1,9);const half=Math.ceil(rest.length/2);
+  const leader=top?`<div class="leader"><span class="crown">👑</span><div class="who"><b>${esc(top.name)}</b><span>Leading overall · ${Object.keys(GAMES).map(x=>`${GAMES[x].name} ${top.parts[x]??"–"}`).join(" · ")}</span></div><div class="pts">${top.total}<small>of 300 points</small></div></div>`:"";
+  const ovRows=rest.length?`<div class="grid"><div>${rest.slice(0,half).join("")}</div><div>${rest.slice(half).join("")}</div></div>`:(top?"":`<div class="empty">No scores yet. Play all three games to get on this board.</div>`);
+  const pm=String(cfg.prizeLine||"").match(/(\d[\d,]*)\s*AED|AED\s*(\d[\d,]*)/i);const prizeAmt=pm?(pm[1]||pm[2]):"";
+  const qr=GS?`<div class="qr">${QR_SVG}<div class="lbl">Scan to play<small>Three games, one attempt each</small></div></div>`:"";
   $("tv").innerHTML=`<button class="fs" id="tv-fs" type="button">Full screen</button>
-    <div class="top"><svg class="logo big" fill="#fff" viewBox="0 0 892.5 279.5"><use href="#tern-logo"/></svg><div class="prize">${esc(cfg.prizeLine)}</div></div>
+    <div class="top"><div class="ttl"><svg class="logo big" fill="#fff" viewBox="0 0 892.5 279.5"><use href="#tern-logo"/></svg><h1>Live leaderboard</h1><div class="live"><i></i>Updates as people play</div></div><div class="prizebox"><div>${prizeAmt?`<div class="big">AED ${esc(prizeAmt)}</div>`:""}<div class="sm">${esc(cfg.prizeLine)}</div></div></div>${qr}</div>
     <div class="games">${games}</div>
-    <div class="overall"><div class="head"><h2>Overall</h2><div class="muted">${BOARD_SUB.overall}. M, B, R are the points per game.</div></div>${ovRows}</div>
-    <div class="foot">Play at the Tern stand. Best result per player counts.</div>`;
+    <div class="overall"><div class="head"><h2>Overall</h2><div class="muted">${BOARD_SUB.overall}</div></div>${leader}${ovRows}</div>
+    <div class="foot">One attempt per game. Best overall score wins.</div>`;
+  fitTV();
   $("tv-fs").onclick=()=>{try{const el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen();}else if(el.requestFullscreen){el.requestFullscreen().catch(()=>{});}else if(el.webkitRequestFullscreen){el.webkitRequestFullscreen();}}catch(e){}};
 }
 function refreshLive(){if(currentView==="lb")renderLB();if(currentView==="hub")renderHub();if(currentView==="tv")renderTV();if(currentView==="admin")renderAdminTable();}
