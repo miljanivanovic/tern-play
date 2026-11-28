@@ -575,13 +575,15 @@ const store={
 };
 
 /* ---------- registration ---------- */
+function normMobile(v){let d=String(v||"").replace(/[^\d+]/g,"");if(d.startsWith("+"))d=d.slice(1);if(d.startsWith("00"))d=d.slice(2);if(d.startsWith("971")&&d.length>=12)d="0"+d.slice(3);if(/^5\d{8}$/.test(d))d="0"+d;
+  return /^0\d{9}$/.test(d)?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:String(v||"").trim();}
 function loadPlayer(){try{const p=JSON.parse(ls.get("tern-play-player")||"null");if(p&&p.id&&p.name)player=p;}catch(e){}}
 $("btn-register").addEventListener("click",()=>go("register"));
 $("seg-home").addEventListener("change",()=>{const v=(document.querySelector("#seg-home input:checked")||{}).value;$("f-cheques").style.display=v==="Rent"?"":"none";});
 $("btn-switch").addEventListener("click",()=>{player=null;ls.del("tern-play-player");go("start");});
 $("reg-form").addEventListener("submit",async(ev)=>{
   ev.preventDefault();
-  const f=ev.target;const name=f.name.value.trim(),mobile=f.mobile.value.trim(),email=f.email.value.trim(),company="";
+  const f=ev.target;const name=f.name.value.trim(),mobile=normMobile(f.mobile.value),email=f.email.value.trim(),company="";
   const home=(f.querySelector("input[name=home]:checked")||{}).value||"";const cheques=home==="Rent"?((f.querySelector("input[name=cheques]:checked")||{}).value||""):"";
   const err=$("reg-err");err.textContent="";
   if(name.length<2)return err.textContent="Please enter your name.";
