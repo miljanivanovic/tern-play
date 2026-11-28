@@ -395,7 +395,7 @@ function bfsDist(graph,start,exclude){const d={[start]:0};const q=[start];for(le
 function shortestPath(start,target){return bfsPath(BORDERS,start,target,EXCLUDE_FOR_PUZZLES);}
 const PAIRS_SHORT=[],PAIRS_LONG=[],PAIRS_MID=[];
 for(const s of POOL){const dr=bfsDist(BORDERS,s,EXCLUDE_FOR_PUZZLES);const df=bfsDist(BORDERS,s);
-  for(const t of POOL){if(t===s||!(t in dr))continue;if(dr[t]===3)PAIRS_SHORT.push([s,t]);else if(dr[t]>=5&&dr[t]<=6&&df[t]===dr[t])PAIRS_MID.push([s,t]);else if(dr[t]>=6&&dr[t]<=8&&df[t]===dr[t])PAIRS_LONG.push([s,t]);}}
+  for(const t of POOL){if(t===s||!(t in dr))continue;if(dr[t]===3)PAIRS_SHORT.push([s,t]);else if(dr[t]===6&&df[t]===dr[t])PAIRS_MID.push([s,t]);else if(dr[t]>=6&&dr[t]<=8&&df[t]===dr[t])PAIRS_LONG.push([s,t]);}}
 function makePuzzle(kind){const list=kind==="long"?PAIRS_LONG:kind==="mid"?PAIRS_MID:PAIRS_SHORT;const [start,target]=list[Math.floor(Math.random()*list.length)];const route=shortestPath(start,target);return {kind,start,target,route,optimal:route.length-1};}
 
 /* ---------- map ---------- */

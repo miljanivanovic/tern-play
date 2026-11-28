@@ -111,7 +111,7 @@ async def main():
         start = await page.text_content("#b-start"); target = await page.text_content("#b-target"); opt = int(await page.text_content("#b-opt"))
         route = await page.evaluate(f"shortestPath({json.dumps(start)},{json.dumps(target)})")
         print("route", start, "->", target, opt, route)
-        assert len(route) - 1 == opt and 5 <= opt <= 6, "one route with 4 or 5 countries in between"
+        assert len(route) - 1 == opt and opt == 6, "one route with exactly 5 countries in between"
         assert "One route" in (await page.text_content("#b-round"))
         chips = await page.locator("#b-opts button").all_text_contents()
         print("options", chips)
