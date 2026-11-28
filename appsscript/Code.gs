@@ -1,23 +1,52 @@
 /**
  * Tern Play on Google Apps Script.
- * Serves the game page and stores players and plays in this spreadsheet.
+ * Serves the game page (read from a file in Drive) and stores players and plays in a Google Sheet.
  * Deploy as a web app: Execute as Me, Who has access Anyone.
- * Page: <web app url>      TV board: <web app url>?v=tv      Leads: this spreadsheet
+ * Page: <web app url>      TV board: <web app url>?v=tv      Leads: the spreadsheet below
  */
+var SPREADSHEET_ID = '1YljerbTEPfulUp8D-vQT5DG2GE63TZTpSHMT1t5xrvY';
+var HTML_FILE_ID = '1G3EcRpvQjnBg2bXH9pN8LoHysKkgAvVK';
+var HTML_FILE_NAME = 'tern-play-page.html';
 var PLAYER_COLS = ['id', 'name', 'mobile', 'email', 'company', 'consentAt', 'createdAt', 'event'];
 var PLAY_COLS = ['id', 'playerId', 'name', 'company', 'game', 'score', 'event', 'createdAt', 'details'];
 var DEFAULTS = { prizeLine: 'Top scores win a prize at the stand', event: 'Event 1' };
 
 function doGet(e) {
   var mode = (e && e.parameter && e.parameter.v) ? String(e.parameter.v).replace(/[^a-z]/g, '') : '';
-  var html = HtmlService.createHtmlOutputFromFile('Index').getContent().replace('__MODE__', mode);
+  var html = pageHtml_().replace('__MODE__', mode);
   return HtmlService.createHtmlOutput(html)
     .setTitle('Tern Play')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
+function pageHtml_() {
+  var cache = CacheService.getScriptCache();
+  var n = cache.get('html:n');
+  if (n) {
+    var parts = [];
+    for (var i = 0; i < Number(n); i++) { var c = cache.get('html:' + i); if (c == null) { parts = null; break; } parts.push(c); }
+    if (parts) return parts.join('');
+  }
+  var html = htmlFile_().getBlob().getDataAsString('UTF-8');
+  var CH = 60000, count = Math.ceil(html.length / CH), obj = {};
+  for (var j = 0; j < count; j++) obj['html:' + j] = html.substr(j * CH, CH);
+  obj['html:n'] = String(count);
+  try { cache.putAll(obj, 120); } catch (err) {}
+  return html;
+}
+
+// Newest file called tern-play-page.html that this account can see; falls back to the fixed id.
+function htmlFile_() {
+  var best = null;
+  try {
+    var it = DriveApp.searchFiles("title = '" + HTML_FILE_NAME + "' and trashed = false");
+    while (it.hasNext()) { var f = it.next(); if (!best || f.getLastUpdated() > best.getLastUpdated()) best = f; }
+  } catch (err) {}
+  return best || DriveApp.getFileById(HTML_FILE_ID);
+}
+
+function ss_() { return SpreadsheetApp.openById(SPREADSHEET_ID); }
 function sheet_(name, header) {
   var ss = ss_();
   var sh = ss.getSheetByName(name);
@@ -89,7 +118,7 @@ function addPlay(d) {
   var id = Utilities.getUuid();
   var event = clean_(d.event, 120) || DEFAULTS.event;
   var details = '';
-  try { details = JSON.stringify(d.details || {}).slice(0, 4000); } catch (e) { details = ''; }
+  try { details = JSON.stringify(d.details || {}).slice(0, 4000); } catch (err) { details = ''; }
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try { sheet_('Plays', PLAY_COLS).appendRow([id, playerId, clean_(d.name, 60), clean_(d.company, 80), game, score, event, now, details]); }
