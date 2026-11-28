@@ -46,13 +46,23 @@ async def main():
         await page.fill("input[name=mobile]", "+971501234567")
         await page.fill("input[name=email]", "miljan@example.com")
         await page.click("#reg-submit"); await page.wait_for_timeout(100)
+        assert "rent or own" in (await page.text_content("#reg-err")).lower()
+        await page.click("#seg-home label:first-child span"); await page.wait_for_timeout(50)
+        assert await page.is_visible("#f-cheques")
+        await page.click("#reg-submit"); await page.wait_for_timeout(100)
+        assert "cheques" in (await page.text_content("#reg-err")).lower()
+        await page.click("#seg-cheques label:nth-child(4) span")
+        await page.click("#reg-submit"); await page.wait_for_timeout(100)
         assert "consent" in (await page.text_content("#reg-err")).lower()
         await page.check("input[name=consent]")
+        await page.screenshot(path=f"{OUT}/02b-register-filled.png")
         await page.click("#reg-submit"); await page.wait_for_timeout(300)
         assert await page.is_visible("#v-hub"), "hub after register"
         await page.screenshot(path=f"{OUT}/03-hub.png")
         n = await page.evaluate("window.__sheet ? window.__sheet.players.length : [...window.__mockStore.keys()].filter(k=>k.startsWith('players/')).length")
         assert n == 1, f"player saved {n}"
+        pl = await page.evaluate("window.__sheet ? window.__sheet.players[0] : [...window.__mockStore.values()][0].data")
+        assert pl["home"] == "Rent" and pl["cheques"] == "4", pl
 
         # QUICK MATH: answer 8 questions then give up (counts as the one attempt)
         await page.click("button.card[data-game=math]")

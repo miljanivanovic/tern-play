@@ -5,11 +5,12 @@
  * Page: <web app url>      TV board: <web app url>?v=tv      Leads: the spreadsheet below
  */
 var SPREADSHEET_ID = '1YljerbTEPfulUp8D-vQT5DG2GE63TZTpSHMT1t5xrvY';
-var HTML_FILE_ID = '1Z7YDCYaV3cefHTShLnpuvVBwCPtFsq4f';
+var HTML_FILE_ID = '1qQNjqZSamO30MXJNywBqyx5OvT-bL3Mg';
 var HTML_FILE_NAME = 'tern-play-page.html';
-var PLAYER_COLS = ['id', 'name', 'mobile', 'email', 'company', 'consentAt', 'createdAt', 'event'];
+var PLAYER_COLS = ['id', 'name', 'mobile', 'email', 'company', 'consentAt', 'createdAt', 'event', 'home', 'cheques'];
 var PLAY_COLS = ['id', 'playerId', 'name', 'company', 'game', 'score', 'event', 'createdAt', 'details'];
-var DEFAULTS = { prizeLine: 'Top scores win a prize at the stand', event: 'Event 1' };
+var DEFAULTS = { prizeLine: 'Top Overall Score wins a 2000 AED voucher redeemable when you pay rent using Tern', event: 'Event 1' };
+var OLD_PRIZE = 'Top scores win a prize at the stand';
 
 function doGet(e) {
   var mode = (e && e.parameter && e.parameter.v) ? String(e.parameter.v).replace(/[^a-z]/g, '') : '';
@@ -51,6 +52,7 @@ function sheet_(name, header) {
   var ss = ss_();
   var sh = ss.getSheetByName(name);
   if (!sh) { sh = ss.insertSheet(name); sh.appendRow(header); sh.setFrozenRows(1); }
+  else if (sh.getLastColumn() < header.length) sh.getRange(1, 1, 1, header.length).setValues([header]);
   return sh;
 }
 function clean_(v, max) { return String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max || 200); }
@@ -62,7 +64,7 @@ function getConfig() {
   var seen = {};
   for (var i = 1; i < vals.length; i++) {
     var k = String(vals[i][0]); seen[k] = true;
-    if (k === 'prizeLine' || k === 'event') { var v = clean_(vals[i][1], 120); if (v) cfg[k] = v; }
+    if (k === 'prizeLine' || k === 'event') { var v = clean_(vals[i][1], 120); if (v && v !== OLD_PRIZE) cfg[k] = v; }
     if (k === 'opensAt' || k === 'closesAt') cfg[k] = dubaiToIso_(vals[i][1]);
   }
   var rows = [];
@@ -139,7 +141,7 @@ function addPlayer(d) {
       var rowMobile = String(vals[i][2]).replace(/\D/g, '').slice(-9);
       if (String(vals[i][3]).toLowerCase() === em || (mb && rowMobile === mb)) return { id: String(vals[i][0]), existing: true };
     }
-    sh.appendRow([id, name, mobile, email, company, now, now, event]);
+    sh.appendRow([id, name, mobile, email, company, now, now, event, clean_(d.home, 10), clean_(d.cheques, 10)]);
   }
   finally { lock.releaseLock(); }
   return { id: id };

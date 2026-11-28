@@ -42,6 +42,13 @@
   label.f span{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
   input.t{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--white);outline:none}
   input.t:focus{border-color:var(--mint)}
+  .f .lab{display:block;font-size:14px;color:var(--sub);margin-bottom:6px}
+  div.f{margin-bottom:14px}
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg label{flex:1;min-width:56px}
+  .seg input{position:absolute;opacity:0;width:0;height:0}
+  .seg span{display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:600;cursor:pointer}
+  .seg input:checked+span{background:rgba(31,230,176,.18);border-color:var(--mint);color:var(--mint)}
   .check{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--sub);margin:6px 0 14px}
   .check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--mint);flex:none}
   .err{color:#ff9a9e;font-size:14px;min-height:20px}
@@ -185,9 +192,11 @@
     <p class="muted" style="margin:0 0 16px">Takes ten seconds, then you play.</p>
     <form id="reg-form" novalidate>
       <label class="f"><span>Name</span><input class="t" name="name" autocomplete="name" autocapitalize="words" required></label>
-      <label class="f"><span>Mobile</span><input class="t" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="052 123 4567" required></label>
+      <label class="f"><span>Mobile</span><input class="t" name="mobile" type="tel" inputmode="tel" autocomplete="tel" placeholder="050 123 4567" required></label>
       <label class="f"><span>Email</span><input class="t" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" required></label>
       <p class="muted" style="margin:-4px 0 14px">Winners are contacted by email and phone, so use ones you check. We can only hand over the prize if we can reach you.</p>
+      <div class="f"><span class="lab">Your home</span><div class="seg" id="seg-home"><label><input type="radio" name="home" value="Rent"><span>I rent</span></label><label><input type="radio" name="home" value="Own"><span>I own</span></label></div></div>
+      <div class="f" id="f-cheques" style="display:none"><span class="lab">How many cheques do you pay your rent in?</span><div class="seg" id="seg-cheques"><label><input type="radio" name="cheques" value="1"><span>1</span></label><label><input type="radio" name="cheques" value="2"><span>2</span></label><label><input type="radio" name="cheques" value="3"><span>3</span></label><label><input type="radio" name="cheques" value="4"><span>4</span></label><label><input type="radio" name="cheques" value="6"><span>6</span></label><label><input type="radio" name="cheques" value="12"><span>12</span></label></div></div>
       <label class="check"><input type="checkbox" name="consent"><span>I agree that Tern stores my details and may contact me about Tern.</span></label>
       <div class="err" id="reg-err"></div>
       <button class="btn" type="submit" id="reg-submit">Start playing</button>
@@ -317,7 +326,7 @@ const MAP={"countries":{"Tanzania":{"d":"M1188.3,1005.2L1189.2,1005.8L1209.4,101
 const WORLD_VB=[0,61.4,2000,1315.8];
 const EXCLUDE_FOR_PUZZLES=new Set(["Israel","Palestine"]);
 const GAMES={math:{name:"Quick Math",unit:"points",lower:false},borders:{name:"Border Hop",unit:"time",lower:true},reaction:{name:"Reaction Test",unit:"ms",lower:true}};
-const DEFAULTS={prizeLine:"Top scores win a prize at the stand",event:"Event 1",pin:"2026",opensAt:"",closesAt:""};
+const DEFAULTS={prizeLine:"Top Overall Score wins a 2000 AED voucher redeemable when you pay rent using Tern",event:"Event 1",pin:"2026",opensAt:"",closesAt:""};
 
 /* ---------- helpers ---------- */
 const $=(id)=>document.getElementById(id);
@@ -568,19 +577,23 @@ const store={
 /* ---------- registration ---------- */
 function loadPlayer(){try{const p=JSON.parse(ls.get("tern-play-player")||"null");if(p&&p.id&&p.name)player=p;}catch(e){}}
 $("btn-register").addEventListener("click",()=>go("register"));
+$("seg-home").addEventListener("change",()=>{const v=(document.querySelector("#seg-home input:checked")||{}).value;$("f-cheques").style.display=v==="Rent"?"":"none";});
 $("btn-switch").addEventListener("click",()=>{player=null;ls.del("tern-play-player");go("start");});
 $("reg-form").addEventListener("submit",async(ev)=>{
   ev.preventDefault();
   const f=ev.target;const name=f.name.value.trim(),mobile=f.mobile.value.trim(),email=f.email.value.trim(),company="";
+  const home=(f.querySelector("input[name=home]:checked")||{}).value||"";const cheques=home==="Rent"?((f.querySelector("input[name=cheques]:checked")||{}).value||""):"";
   const err=$("reg-err");err.textContent="";
   if(name.length<2)return err.textContent="Please enter your name.";
   if(mobile.replace(/\D/g,"").length<7)return err.textContent="Please enter a valid mobile number.";
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))return err.textContent="Please enter a valid email.";
+  if(!home)return err.textContent="Do you rent or own your home?";
+  if(home==="Rent"&&!cheques)return err.textContent="How many cheques do you pay your rent in?";
   if(!f.consent.checked)return err.textContent="Please tick the consent box to play.";
   if(!gameState().open)return err.textContent=gameState().why;
   $("reg-submit").disabled=true;
   const now=new Date().toISOString();
-  const doc={name,mobile,email,company,consentAt:now,createdAt:now,event:cfg.event};
+  const doc={name,mobile,email,company,home,cheques,consentAt:now,createdAt:now,event:cfg.event};
   let id;
   try{id=await store.addPlayer(doc);}catch(e){console.warn(e);err.textContent=(e&&e.message&&/required|valid/i.test(e.message))?e.message.replace(/^Error:\s*/,""):"Could not save right now. Please try again.";$("reg-submit").disabled=false;return;}
   player={id,name,mobile,email,company};ls.set("tern-play-player",JSON.stringify(player));
@@ -763,7 +776,7 @@ function leadRows(){
   const overall={};for(const o of overallBoard())overall[o.playerId]=o.total;
   const count={};for(const p of plays.values())count[p.playerId]=(count[p.playerId]||0)+1;
   const q=norm($("ad-search").value||"");
-  return [...players.values()].filter(p=>!q||norm(`${p.name} ${p.email} ${p.company} ${p.mobile}`).includes(q))
+  return [...players.values()].filter(p=>!q||norm(`${p.name} ${p.email} ${p.home||""} ${p.mobile}`).includes(q))
     .sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)))
     .map(p=>({...p,best:best[p.id]||{},overall:overall[p.id]??"",plays:count[p.id]||0}));
 }
@@ -772,8 +785,8 @@ function renderAdminTable(){
   const rows=leadRows();const today=new Date().toISOString().slice(0,10);
   $("st-leads").textContent=players.size;$("st-today").textContent=[...players.values()].filter(p=>String(p.createdAt).slice(0,10)===today).length;
   $("st-plays").textContent=plays.size;$("st-players").textContent=new Set([...plays.values()].map(p=>p.playerId)).size;
-  $("ad-table").innerHTML=`<tr><th>Name</th><th>Mobile</th><th>Email</th><th>Company</th><th>Registered</th><th>Consent</th><th>Overall</th><th>Math</th><th>Borders</th><th>Reaction</th><th>Plays</th><th></th></tr>`+
-    (rows.length?rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.mobile)}</td><td>${esc(p.email)}</td><td>${esc(p.company)}</td><td>${esc(String(p.createdAt).replace("T"," ").slice(0,16))}</td><td>${p.consentAt?"Yes":"No"}</td><td class="n">${p.overall}</td><td class="n">${p.best.math??""}</td><td class="n">${p.best.borders?fmtTime(p.best.borders):""}</td><td class="n">${p.best.reaction?p.best.reaction+" ms":""}</td><td class="n">${p.plays}</td><td><button class="btn danger small" data-del="${esc(p.id)}" type="button">Delete</button></td></tr>`).join(""):`<tr><td colspan="12" class="muted">No leads yet.</td></tr>`);
+  $("ad-table").innerHTML=`<tr><th>Name</th><th>Mobile</th><th>Email</th><th>Home</th><th>Cheques</th><th>Registered</th><th>Consent</th><th>Overall</th><th>Math</th><th>Borders</th><th>Reaction</th><th>Plays</th><th></th></tr>`+
+    (rows.length?rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.mobile)}</td><td>${esc(p.email)}</td><td>${esc(p.home||"")}</td><td>${esc(p.cheques||"")}</td><td>${esc(String(p.createdAt).replace("T"," ").slice(0,16))}</td><td>${p.consentAt?"Yes":"No"}</td><td class="n">${p.overall}</td><td class="n">${p.best.math??""}</td><td class="n">${p.best.borders?fmtTime(p.best.borders):""}</td><td class="n">${p.best.reaction?p.best.reaction+" ms":""}</td><td class="n">${p.plays}</td><td><button class="btn danger small" data-del="${esc(p.id)}" type="button">Delete</button></td></tr>`).join(""):`<tr><td colspan="13" class="muted">No leads yet.</td></tr>`);
 }
 $("ad-table").addEventListener("click",async e=>{const b=e.target.closest("button[data-del]");if(!b)return;
   if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Confirm delete";setTimeout(()=>{b.dataset.confirm="";b.textContent="Delete";},4000);return;}
@@ -784,8 +797,8 @@ $("ad-table").addEventListener("click",async e=>{const b=e.target.closest("butto
 });
 function csvText(){
   const rows=leadRows();const cell=(v)=>{const s=String(v??"");return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
-  const head=["Name","Mobile","Email","Company","Registered","Consent at","Event registered","Overall points","Best Quick Math","Best Border Hop (s)","Best Reaction (ms)","Plays this event"];
-  return [head.join(",")].concat(rows.map(p=>[p.name,p.mobile,p.email,p.company,p.createdAt,p.consentAt,p.event,p.overall,p.best.math??"",p.best.borders??"",p.best.reaction??"",p.plays].map(cell).join(","))).join("\n");
+  const head=["Name","Mobile","Email","Home","Cheques","Registered","Consent at","Event registered","Overall points","Best Quick Math","Best Border Hop (s)","Best Reaction (ms)","Plays this event"];
+  return [head.join(",")].concat(rows.map(p=>[p.name,p.mobile,p.email,p.home||"",p.cheques||"",p.createdAt,p.consentAt,p.event,p.overall,p.best.math??"",p.best.borders??"",p.best.reaction??"",p.plays].map(cell).join(","))).join("\n");
 }
 $("ad-csv").addEventListener("click",async()=>{const text=csvText();const filename=`tern-play-leads-${new Date().toISOString().slice(0,10)}.csv`;
   if(await store.download(filename,text))return;
